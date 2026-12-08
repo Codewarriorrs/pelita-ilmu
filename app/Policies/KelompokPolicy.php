@@ -40,4 +40,24 @@ class KelompokPolicy
     {
         return $user->isAdmin();
     }
+
+    public function attach(User $user, Kelompok $kelompok): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function attachAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function detach(User $user, Kelompok $kelompok): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function detachAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
 }

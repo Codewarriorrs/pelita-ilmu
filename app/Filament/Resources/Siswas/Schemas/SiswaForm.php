@@ -67,6 +67,7 @@ class SiswaForm
                 TextInput::make('biaya_bulanan')
                     ->required()
                     ->numeric()
+                    ->minValue(0)
                     ->default(0),
             ]);
     }

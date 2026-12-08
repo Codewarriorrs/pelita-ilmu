@@ -2,11 +2,18 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 
+/**
+ * @property-read Collection<int, Pembayaran> $pembayarans
+ * @property-read Collection<int, Kelompok> $kelompok
+ * @property-read Collection<int, DetailPresensi> $detailPresensi
+ */
 class Siswa extends Model
 {
     use HasFactory;
@@ -65,6 +72,8 @@ class Siswa extends Model
 
     /**
      * Relasi ke Pembayaran.
+     *
+     * @return HasMany<Pembayaran, $this>
      */
     public function pembayarans(): HasMany
     {
@@ -73,6 +82,8 @@ class Siswa extends Model
 
     /**
      * Relasi ke Kelompok belajar.
+     *
+     * @return BelongsToMany<Kelompok, $this, Pivot>
      */
     public function kelompok(): BelongsToMany
     {
@@ -82,12 +93,17 @@ class Siswa extends Model
 
     /**
      * Alias relasi ke Kelompok belajar (plural).
+     *
+     * @return BelongsToMany<Kelompok, $this, Pivot>
      */
     public function kelompoks(): BelongsToMany
     {
         return $this->kelompok();
     }
 
+    /**
+     * @return HasMany<DetailPresensi, $this>
+     */
     public function detailPresensi(): HasMany
     {
         return $this->hasMany(DetailPresensi::class, 'siswa_id');

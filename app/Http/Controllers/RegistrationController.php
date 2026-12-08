@@ -74,6 +74,6 @@ class RegistrationController extends Controller
         ]);
 
         return redirect()->route('pendaftaran')
-            ->with('success', 'Terima kasih! Data pendaftaran ananda ' . e($validated['nama_lengkap']) . ' telah berhasil diterima. Tim Bimbel Pelita Ilmu akan segera menghubungi WhatsApp orang tua (' . e($validated['no_telp_ortu']) . ') untuk konfirmasi jadwal dan rincian biaya.');
+            ->with('success', 'Terima kasih! Data pendaftaran ananda ' . $validated['nama_lengkap'] . ' telah berhasil diterima. Tim Bimbel Pelita Ilmu akan segera menghubungi WhatsApp orang tua (' . $validated['no_telp_ortu'] . ') untuk konfirmasi jadwal dan rincian biaya.');
     }
 }

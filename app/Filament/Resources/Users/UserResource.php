@@ -31,7 +31,7 @@ class UserResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = auth()->user();
 
-        return $user?->isAdmin() ?? true;
+        return $user?->isAdmin() ?? false;
     }
 
     public static function form(Schema $schema): Schema

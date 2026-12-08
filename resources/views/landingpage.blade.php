@@ -27,10 +27,14 @@
 
             <div class="my-6 flex justify-center hover:scale-105 transition-transform duration-300">
                 <img
-                    src="{{ asset('images/logo-bimbel-removebg.png') }}"
+                    src="{{ asset('images/logo-bimbel-removebg.webp') }}"
+                    width="240"
+                    height="240"
+                    fetchpriority="high"
+                    decoding="async"
                     alt="Logo Bimbel Pelita Ilmu"
                     class="h-44 w-44 sm:h-60 sm:w-60 object-contain drop-shadow-2xl animate-float"
-                    onerror="this.src='{{ asset('images/logo-bimbel.png') }}'"
+                    onerror="this.src='{{ asset('images/logo-bimbel-removebg.png') }}'"
                 >
             </div>
 
@@ -86,16 +90,20 @@
                 <div class="bg-canvas rounded-3xl p-6 border-2 border-black shadow-[4px_4px_0px_0px_rgba(255,229,0,1)] text-void hover:-translate-y-1 transition-transform">
                     <div class="flex items-center gap-4 border-b border-black/10 pb-4">
                         <div class="h-12 w-12 rounded-2xl bg-highlight flex items-center justify-center border-2 border-black shrink-0 shadow-sm">
-                            <img src="{{ asset('images/kursi.png') }}" alt="Kursi" class="h-7 w-7 object-contain" onerror="this.src='';this.alt='🏫';">
+                            <img src="{{ asset('images/kursi.png') }}" width="28" height="28" loading="lazy" decoding="async" alt="Kursi" class="h-7 w-7 object-contain" onerror="this.src='';this.alt='🏫';">
                         </div>
                         <div>
                             <h3 class="font-headline text-lg font-bold text-[#193836]">Ruang Kelas Nyaman & Ber-AC</h3>
-                            <p class="font-subtitle text-xs text-primary font-bold">Kelas Kelompok</p>
+                            <p class="font-subtitle text-xs text-primary-dark font-bold">Kelas Kelompok</p>
                         </div>
                     </div>
                     <div class="mt-4 rounded-2xl overflow-hidden border-2 border-black shadow-inner">
                         <img
                             src="{{ asset('images/ruang.jpg') }}"
+                            width="600"
+                            height="256"
+                            loading="lazy"
+                            decoding="async"
                             alt="Suasana Belajar Pelita Ilmu"
                             class="h-64 w-full object-cover hover:scale-105 transition-transform duration-500"
                             onerror="this.src='{{ asset('images/WhatsApp_Image_2026-08-27_at_7.08.24_PM.jpeg') }}'"
@@ -111,17 +119,21 @@
                     <div class="flex items-center gap-4 border-b border-black/10 pb-4">
                         <a href="https://maps.app.goo.gl/4mZR8LgBXbN69YL4A" target="_blank" rel="noopener noreferrer" class="flex items-center gap-4 group">
                             <div class="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center border-2 border-black shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                                <img src="{{ asset('images/gps.png') }}" alt="GPS Pin" class="h-7 w-7 object-contain" onerror="this.src='';this.alt='📍';">
+                                <img src="{{ asset('images/gps.png') }}" width="28" height="28" loading="lazy" decoding="async" alt="GPS Pin" class="h-7 w-7 object-contain" onerror="this.src='';this.alt='📍';">
                             </div>
                             <div>
-                                <h3 class="font-headline text-lg font-bold text-[#193836] group-hover:text-primary transition-colors">Lokasi Strategis & Mudah Ditempuh</h3>
-                                <p class="font-subtitle text-xs text-primary font-bold">Manyaran, Semarang Barat ➔</p>
+                                <h3 class="font-headline text-lg font-bold text-[#193836] group-hover:text-primary-dark transition-colors">Lokasi Strategis & Mudah Ditempuh</h3>
+                                <p class="font-subtitle text-xs text-primary-dark font-bold">Manyaran, Semarang Barat ➔</p>
                             </div>
                         </a>
                     </div>
                     <div class="mt-4 rounded-2xl overflow-hidden border-2 border-black shadow-inner">
                         <img
                             src="{{ asset('images/lokasi.jpg') }}"
+                            width="600"
+                            height="256"
+                            loading="lazy"
+                            decoding="async"
                             alt="Lokasi Bimbel Pelita Ilmu"
                             class="h-64 w-full object-cover hover:scale-105 transition-transform duration-500"
                             onerror="this.src='{{ asset('images/WhatsApp_Image_2026-08-27_at_7.08.25_PM.jpeg') }}'"
@@ -255,7 +267,7 @@
                             </ul>
                         </div>
                         <div class="pt-6">
-                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Rp 195.000 <span class="text-xs font-normal font-body text-void/60">/bln</span></p>
+                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Rp 195.000 <span class="text-xs font-normal font-body text-slate-600">/bln</span></p>
                             <a href="{{ route('pendaftaran', ['jenjang' => 'TK']) }}" class="w-full inline-flex items-center justify-center py-3 bg-highlight hover:bg-yellow-400 text-void font-headline font-extrabold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all">PILIH PAKET TK ➔</a>
                         </div>
                     </div>
@@ -263,9 +275,9 @@
 
                 <!-- CARD SD -->
                 <div class="flex flex-col rounded-[32px] overflow-hidden border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] bg-white hover:-translate-y-1 transition-transform">
-                    <div class="bg-primary p-6 text-white flex items-center justify-between min-h-[108px] border-b-2 border-black">
+                    <div class="bg-primary-dark p-6 text-white flex items-center justify-between min-h-[108px] border-b-2 border-black">
                         <div>
-                            <span class="text-[10px] font-subtitle font-bold text-highlight uppercase tracking-wider block mb-1">SEKOLAH DASAR</span>
+                            <span class="text-[10px] font-subtitle font-bold bg-[#193836] text-highlight px-2 py-0.5 rounded-md uppercase tracking-wider inline-block mb-1">SEKOLAH DASAR</span>
                             <h3 class="font-headline text-2xl font-bold text-white">Jenjang SD</h3>
                         </div>
                         <div class="h-10 w-10 rounded-full bg-highlight text-void font-headline font-black text-xs flex items-center justify-center border-2 border-black shrink-0">
@@ -285,7 +297,7 @@
                             </ul>
                         </div>
                         <div class="pt-6">
-                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Mulai Rp 195.000 <span class="text-xs font-normal font-body text-void/60">/bln</span></p>
+                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Mulai Rp 195.000 <span class="text-xs font-normal font-body text-slate-600">/bln</span></p>
                             <a href="{{ route('pendaftaran', ['jenjang' => 'SD']) }}" class="w-full inline-flex items-center justify-center py-3 bg-highlight hover:bg-yellow-400 text-void font-headline font-extrabold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all">PILIH PAKET SD ➔</a>
                         </div>
                     </div>
@@ -315,7 +327,7 @@
                             </ul>
                         </div>
                         <div class="pt-6">
-                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Mulai Rp 110.000 <span class="text-xs font-normal font-body text-void/60">/bln</span></p>
+                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Mulai Rp 110.000 <span class="text-xs font-normal font-body text-slate-600">/bln</span></p>
                             <a href="{{ route('pendaftaran', ['jenjang' => 'SMP']) }}" class="w-full inline-flex items-center justify-center py-3 bg-highlight hover:bg-yellow-400 text-void font-headline font-extrabold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all">PILIH PAKET SMP ➔</a>
                         </div>
                     </div>
@@ -323,9 +335,9 @@
 
                 <!-- CARD SMA & SMK -->
                 <div class="flex flex-col rounded-[32px] overflow-hidden border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] bg-white hover:-translate-y-1 transition-transform">
-                    <div class="bg-primary p-6 text-white flex items-center justify-between min-h-[108px] border-b-2 border-black">
+                    <div class="bg-primary-dark p-6 text-white flex items-center justify-between min-h-[108px] border-b-2 border-black">
                         <div>
-                            <span class="text-[10px] font-subtitle font-bold text-highlight uppercase tracking-wider block mb-1">MENENGAH ATAS / SMK & UTBK</span>
+                            <span class="text-[10px] font-subtitle font-bold bg-[#193836] text-highlight px-2 py-0.5 rounded-md uppercase tracking-wider inline-block mb-1">MENENGAH ATAS / SMK & UTBK</span>
                             <h3 class="font-headline text-2xl font-bold text-white">SMA / SMK & UTBK</h3>
                         </div>
                         <div class="h-10 w-10 rounded-full bg-highlight text-void font-headline font-black text-xs flex items-center justify-center border-2 border-black shrink-0">
@@ -345,7 +357,7 @@
                             </ul>
                         </div>
                         <div class="pt-6">
-                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Mulai Rp 130.000 <span class="text-xs font-normal font-body text-void/60">/bln</span></p>
+                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Mulai Rp 130.000 <span class="text-xs font-normal font-body text-slate-600">/bln</span></p>
                             <a href="{{ route('pendaftaran', ['jenjang' => 'SMA']) }}" class="w-full inline-flex items-center justify-center py-3 bg-highlight hover:bg-yellow-400 text-void font-headline font-extrabold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all">PILIH PAKET SMA / SMK ➔</a>
                         </div>
                     </div>

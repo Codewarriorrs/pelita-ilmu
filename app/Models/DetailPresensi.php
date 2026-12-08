@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read ?JadwalKelompok $jadwal
+ * @property-read ?Siswa $siswa
+ */
 class DetailPresensi extends Model
 {
     use HasFactory;
@@ -19,13 +23,17 @@ class DetailPresensi extends Model
         'status_kehadiran',
     ];
 
-    // Relasi ke Jadwal Kelompok (Sesi pertemuan)
+    /**
+     * @return BelongsTo<JadwalKelompok, $this>
+     */
     public function jadwal(): BelongsTo
     {
         return $this->belongsTo(JadwalKelompok::class, 'jadwal_id');
     }
 
-    // Relasi ke Siswa yang diabsen
+    /**
+     * @return BelongsTo<Siswa, $this>
+     */
     public function siswa(): BelongsTo
     {
         return $this->belongsTo(Siswa::class, 'siswa_id');

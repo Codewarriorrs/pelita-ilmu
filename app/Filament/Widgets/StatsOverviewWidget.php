@@ -21,7 +21,7 @@ class StatsOverviewWidget extends BaseWidget
         /** @var \App\Models\User|null $user */
         $user = auth()->user();
 
-        return $user?->isAdmin() ?? true;
+        return $user?->isAdmin() ?? false;
     }
 
     protected function getStats(): array

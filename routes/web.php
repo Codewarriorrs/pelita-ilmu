@@ -6,7 +6,9 @@ use Illuminate\Support\Facades\Route;
 // Public Landing Page & Pendaftaran
 Route::get('/', [RegistrationController::class, 'index'])->name('home');
 Route::get('/daftar', [RegistrationController::class, 'create'])->name('pendaftaran');
-Route::post('/daftar', [RegistrationController::class, 'store'])->name('daftar.store');
+Route::post('/daftar', [RegistrationController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('daftar.store');
 
 // Redirect /admin, /adminlogin, dan /login ke panel /behindpelita
 Route::redirect('/admin', '/behindpelita');

@@ -16,18 +16,18 @@ class NotificationFeedController extends Controller
     {
         /** @var \App\Models\User|null $user */
         $user = auth()->user();
-        if (! $user) {
-            return response()->json(['items' => [], 'unread_count' => 0]);
+        if (! $user || (! $user->isAdmin() && ! $user->isTentor())) {
+            abort(403, 'Akses tidak diizinkan.');
         }
 
-        $now = Carbon::now();
+        $now = Carbon::now('Asia/Jakarta');
         $today = $now->toDateString();
+        $isAdmin = $user->isAdmin();
         $isTentor = $user->isTentor();
 
         $notifications = [];
 
-        // 1. Pendaftar Online Baru (Admin only)
-        if (! $isTentor) {
+        if ($isAdmin) {
             $newRegistrations = Pendaftaran::where('status_tindak_lanjut', 'BARU')
                 ->latest('tanggal_masuk')
                 ->limit(5)
@@ -58,28 +58,28 @@ class NotificationFeedController extends Controller
             ->get();
 
         foreach ($activeSessions as $sesi) {
-            $jamMulai = $sesi->kelompok?->jam_mulai;
-            $jamSelesai = $sesi->kelompok?->jam_selesai;
+            $jamMulai = $sesi->effective_jam_mulai;
+            $jamSelesai = $sesi->effective_jam_selesai;
             $namaKelompok = $sesi->kelompok?->nama_kelompok ?? 'Sesi Bimbingan';
             $ruang = $sesi->ruang_kelas ? " ({$sesi->ruang_kelas})" : '';
 
             $isOngoing = false;
             if ($jamMulai && $jamSelesai) {
-                $start = Carbon::parse($today . ' ' . $jamMulai);
-                $end = Carbon::parse($today . ' ' . $jamSelesai);
+                $start = Carbon::parse($today . ' ' . $jamMulai, 'Asia/Jakarta');
+                $end = Carbon::parse($today . ' ' . $jamSelesai, 'Asia/Jakarta');
                 $isOngoing = $now->between($start, $end);
             }
 
-            if ($isOngoing || $sesi->status_sesi === 'DIMULAI') {
+            if ($isOngoing && $sesi->status_sesi === 'TERJADWAL') {
                 $notifications[] = [
                     'id' => 'sesi_live_' . $sesi->id,
                     'type' => 'sesi_berlangsung',
                     'title' => 'Sesi Sedang Berlangsung',
-                    'message' => $namaKelompok . $ruang . ' sedang berjalan (' . substr($jamMulai, 0, 5) . ' - ' . substr($jamSelesai, 0, 5) . ')',
+                    'message' => $namaKelompok . $ruang . ' sedang berjalan (' . substr((string) $jamMulai, 0, 5) . ' - ' . substr((string) $jamSelesai, 0, 5) . ')',
                     'time' => 'Sedang berlangsung',
                     'created_at' => $now->toIso8601String(),
                     'url' => url('/behindpelita/jadwal-kelompoks'),
-                    'color' => '#16a34a', // Hijau
+                    'color' => '#16a34a',
                     'icon' => 'play',
                 ];
             } elseif ($sesi->status_sesi === 'TERJADWAL') {
@@ -87,18 +87,17 @@ class NotificationFeedController extends Controller
                     'id' => 'sesi_today_' . $sesi->id,
                     'type' => 'sesi_jadwal',
                     'title' => 'Jadwal Sesi Hari Ini',
-                    'message' => $namaKelompok . $ruang . ' pukul ' . substr($jamMulai, 0, 5),
+                    'message' => $namaKelompok . $ruang . ' pukul ' . substr((string) ($jamMulai ?? '00:00'), 0, 5),
                     'time' => 'Hari ini',
                     'created_at' => $now->toIso8601String(),
                     'url' => url('/behindpelita/jadwal-kelompoks'),
-                    'color' => '#0284c7', // Biru
+                    'color' => '#0284c7',
                     'icon' => 'calendar',
                 ];
             }
         }
 
-        // 3. Siswa Jatuh Tempo & Menunggak Pembayaran (Admin only)
-        if (! $isTentor) {
+        if ($isAdmin) {
             $currentMonth = (int) $now->month;
             $currentYear = (int) $now->year;
 

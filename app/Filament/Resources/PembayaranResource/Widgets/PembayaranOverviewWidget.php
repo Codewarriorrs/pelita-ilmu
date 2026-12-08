@@ -189,7 +189,7 @@ class PembayaranOverviewWidget extends BaseWidget
 
         $pembayaranQuery = Pembayaran::query()
             ->where('status_bayar', 'LUNAS')
-            ->whereHas('siswa', fn (Builder $sq) => $sq->whereNotIn('status_siswa', ['CALON', 'NONAKTIF']));
+            ->whereHas('siswa', fn (Builder $sq) => $sq->where('status_siswa', '!=', 'CALON'));
 
         $applyPeriod($pembayaranQuery);
 
@@ -208,7 +208,7 @@ class PembayaranOverviewWidget extends BaseWidget
         $qris = (float) ($rekapMetode['QRIS'] ?? 0);
         $totalPeriode = $tunai + $transfer + $qris;
 
-        $eligibleSiswaQuery = Siswa::query()->whereNotIn('status_siswa', ['CALON', 'NONAKTIF']);
+        $eligibleSiswaQuery = Siswa::query()->where('status_siswa', '!=', 'CALON');
         if ($cutoffEnd !== null) {
             $eligibleSiswaQuery->where(function (Builder $q) use ($cutoffEnd): void {
                 $q->whereNull('tanggal_daftar')

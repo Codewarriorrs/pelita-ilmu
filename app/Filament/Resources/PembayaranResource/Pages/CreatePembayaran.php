@@ -23,7 +23,6 @@ class CreatePembayaran extends CreateRecord
                 $this->form->fill([
                     'siswa_id' => $siswa->id,
                     'biaya_dibayar' => $siswa->biaya_bulanan,
-                    'admin_pencatat_id' => auth()->id(),
                     'status_bayar' => 'LUNAS',
                     'metode_bayar' => 'TUNAI',
                     'tanggal_bayar' => now(),
@@ -32,6 +31,13 @@ class CreatePembayaran extends CreateRecord
                 ]);
             }
         }
+    }
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['admin_pencatat_id'] = auth()->id();
+
+        return $data;
     }
 
     protected function getRedirectUrl(): string

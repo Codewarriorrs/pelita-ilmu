@@ -39,21 +39,44 @@ class DetailPresensiResource extends Resource
             ->components([
                 Select::make('jadwal_id')
                     ->label('Sesi Pertemuan')
-                    ->relationship('jadwal', 'id')
+                    ->relationship(
+                        name: 'jadwal',
+                        titleAttribute: 'id',
+                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isTentor()
+                            ? $query->with('kelompok')->whereHas('kelompok', fn (Builder $kq) => $kq->where('tentor_id', auth()->id()))
+                            : $query->with('kelompok')
+                    )
                     ->getOptionLabelFromRecordUsing(fn ($record) => "{$record->kelompok?->nama_kelompok} - " . ($record->tanggal_sesi?->format('d M Y') ?? ''))
                     ->searchable()
                     ->preload()
                     ->required()
                     ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
                         $jadwal = \App\Models\JadwalKelompok::with('kelompok')->find($value);
-                        if ($jadwal && ! $jadwal->canDoPresensi()) {
+                        if (! $jadwal) {
+                            return;
+                        }
+
+                        $user = auth()->user();
+                        if ($user && $user->isTentor() && $jadwal->kelompok?->tentor_id !== $user->id) {
+                            $fail('Anda hanya dapat mencatat presensi untuk kelompok yang Anda ampu.');
+
+                            return;
+                        }
+
+                        if (! $jadwal->canDoPresensi()) {
                             $fail($jadwal->getPresensiStatusText());
                         }
                     }),
 
                 Select::make('siswa_id')
                     ->label('Nama Siswa')
-                    ->relationship('siswa', 'nama_lengkap')
+                    ->relationship(
+                        name: 'siswa',
+                        titleAttribute: 'nama_lengkap',
+                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isTentor()
+                            ? $query->whereHas('kelompok', fn (Builder $kq) => $kq->where('tentor_id', auth()->id()))
+                            : $query
+                    )
                     ->searchable()
                     ->preload()
                     ->required()
@@ -62,6 +85,19 @@ class DetailPresensiResource extends Resource
                         $siswaId = (int) $value;
                         if (! $jadwalId || ! $siswaId) {
                             return;
+                        }
+
+                        $jadwal = \App\Models\JadwalKelompok::find($jadwalId);
+                        if ($jadwal) {
+                            $isMember = $jadwal->kelompok()
+                                ->whereHas('siswa', fn (Builder $sq) => $sq->where('siswa.id', $siswaId))
+                                ->exists();
+
+                            if (! $isMember) {
+                                $fail('Siswa tersebut bukan anggota kelompok pada sesi pertemuan ini.');
+
+                                return;
+                            }
                         }
 
                         $exists = DetailPresensi::query()
@@ -181,11 +217,11 @@ class DetailPresensiResource extends Resource
             ->filtersFormColumns(3)
             ->actions([
                 EditAction::make()->iconButton(),
-                DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                    DeleteBulkAction::make()->visible(fn () => auth()->user()?->isAdmin() ?? false),
                 ]),
             ])
             ->emptyStateHeading('Belum Ada Rekapitulasi Presensi')

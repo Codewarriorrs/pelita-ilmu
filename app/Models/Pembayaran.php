@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read ?Siswa $siswa
+ * @property-read ?User $adminPencatat
+ */
 class Pembayaran extends Model
 {
     use HasFactory;
@@ -31,11 +35,17 @@ class Pembayaran extends Model
         'tanggal_bayar' => 'date',
     ];
 
+    /**
+     * @return BelongsTo<Siswa, $this>
+     */
     public function siswa(): BelongsTo
     {
         return $this->belongsTo(Siswa::class, 'siswa_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function adminPencatat(): BelongsTo
     {
         return $this->belongsTo(User::class, 'admin_pencatat_id');

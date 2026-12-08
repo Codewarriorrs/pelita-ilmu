@@ -12,6 +12,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -338,6 +339,9 @@ class JadwalKelompokResource extends Resource
                             ->deletable(false)
                             ->reorderable(false)
                             ->schema([
+                                Hidden::make('siswa_id')
+                                    ->required(),
+
                                 TextInput::make('nama_siswa')
                                     ->label('Nama Siswa')
                                     ->disabled(),
@@ -355,11 +359,24 @@ class JadwalKelompokResource extends Resource
                             ]),
                     ])
                     ->action(function (array $data, JadwalKelompok $record): void {
+                        $user = auth()->user();
+                        abort_unless(
+                            $user && ($user->isAdmin() || ($user->isTentor() && $record->kelompok?->tentor_id === $user->id)),
+                            403
+                        );
+
+                        $allowedSiswaIds = $record->kelompok()->first()?->siswa()->pluck('siswa.id')->all() ?? [];
+
                         foreach ($data['daftar_kehadiran'] as $item) {
+                            $siswaId = (int) ($item['siswa_id'] ?? 0);
+                            if (! in_array($siswaId, $allowedSiswaIds, true)) {
+                                continue;
+                            }
+
                             DetailPresensi::updateOrCreate(
                                 [
                                     'jadwal_id' => $record->id,
-                                    'siswa_id'  => $item['siswa_id'],
+                                    'siswa_id'  => $siswaId,
                                 ],
                                 [
                                     'status_kehadiran' => $item['status'],
@@ -376,11 +393,11 @@ class JadwalKelompokResource extends Resource
                     }),
 
                 EditAction::make()->iconButton(),
-                DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                    DeleteBulkAction::make()->visible(fn () => auth()->user()?->isAdmin() ?? false),
                 ]),
             ]);
     }

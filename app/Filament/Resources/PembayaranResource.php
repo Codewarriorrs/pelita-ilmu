@@ -10,7 +10,6 @@ use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -43,7 +42,7 @@ class PembayaranResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = auth()->user();
 
-        return $user?->isAdmin() ?? true;
+        return $user?->isAdmin() ?? false;
     }
 
     public static function getBulanOptions(): array
@@ -198,12 +197,10 @@ class PembayaranResource extends Resource
                         }
                     }),
 
-                Hidden::make('admin_pencatat_id')
-                    ->default(fn () => auth()->id()),
-
                 TextInput::make('biaya_dibayar')
                     ->label('Jumlah SPP Dibayar')
                     ->numeric()
+                    ->minValue(0)
                     ->prefix('Rp')
                     ->required()
                     ->default(0),
@@ -282,10 +279,10 @@ class PembayaranResource extends Resource
                 $period = self::resolveActivePeriod($livewire);
 
                 if ($period['is_single_month']) {
-                    return Siswa::query()->whereNotIn('status_siswa', ['CALON', 'NONAKTIF']);
+                    return Siswa::query()->where('status_siswa', '!=', 'CALON');
                 }
 
-                return Pembayaran::query()->whereHas('siswa', fn ($q) => $q->whereNotIn('status_siswa', ['CALON', 'NONAKTIF']));
+                return Pembayaran::query()->whereHas('siswa', fn ($q) => $q->where('status_siswa', '!=', 'CALON'));
             })
             ->recordUrl(null)
             ->modifyQueryUsing(function (Builder $query, mixed $livewire = null): Builder {
@@ -706,6 +703,7 @@ class PembayaranResource extends Resource
                                 TextInput::make('biaya_dibayar')
                                     ->label('Jumlah SPP Dibayar')
                                     ->numeric()
+                                    ->minValue(0)
                                     ->prefix('Rp')
                                     ->default((float) $record->biaya_bulanan > 0 ? (int) $record->biaya_bulanan : 0)
                                     ->required(),
@@ -737,6 +735,11 @@ class PembayaranResource extends Resource
                         $adminId = auth()->id() ?? User::where('role', 'ADMIN')->value('id') ?? 1;
 
                         $saved = DB::transaction(function () use ($record, $bulan, $tahun, $data, $adminId): bool {
+                            Siswa::query()
+                                ->whereKey($record->id)
+                                ->lockForUpdate()
+                                ->first();
+
                             $existing = Pembayaran::query()
                                 ->where('siswa_id', $record->id)
                                 ->where('untuk_bulan', $bulan)
@@ -748,21 +751,25 @@ class PembayaranResource extends Resource
                                 return false;
                             }
 
-                            Pembayaran::updateOrCreate(
-                                [
+                            $payload = [
+                                'admin_pencatat_id' => $adminId,
+                                'status_bayar' => 'LUNAS',
+                                'biaya_dibayar' => $data['biaya_dibayar'],
+                                'metode_bayar' => $data['metode_bayar'],
+                                'tanggal_bayar' => $data['tanggal_bayar'],
+                                'keterangan' => $data['keterangan'] ?? null,
+                            ];
+
+                            if ($existing) {
+                                $existing->update($payload);
+                            } else {
+                                Pembayaran::create([
                                     'siswa_id' => $record->id,
                                     'untuk_bulan' => $bulan,
                                     'untuk_tahun' => $tahun,
-                                ],
-                                [
-                                    'admin_pencatat_id' => $adminId,
-                                    'status_bayar' => 'LUNAS',
-                                    'biaya_dibayar' => $data['biaya_dibayar'],
-                                    'metode_bayar' => $data['metode_bayar'],
-                                    'tanggal_bayar' => $data['tanggal_bayar'],
-                                    'keterangan' => $data['keterangan'] ?? null,
-                                ]
-                            );
+                                    ...$payload,
+                                ]);
+                            }
 
                             return true;
                         });
@@ -823,6 +830,7 @@ class PembayaranResource extends Resource
                                 TextInput::make('biaya_dibayar')
                                     ->label('Jumlah SPP Dibayar')
                                     ->numeric()
+                                    ->minValue(0)
                                     ->prefix('Rp')
                                     ->required(),
 

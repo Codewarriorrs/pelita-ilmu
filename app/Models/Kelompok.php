@@ -1,11 +1,19 @@
 <?php
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 
+/**
+ * @property-read ?MataPelajaran $mapel
+ * @property-read ?User $tentor
+ * @property-read Collection<int, Siswa> $siswa
+ * @property-read Collection<int, JadwalKelompok> $jadwalKelompok
+ */
 class Kelompok extends Model
 {
     protected $table = 'kelompok';
@@ -21,26 +29,34 @@ class Kelompok extends Model
         'jam_selesai',
     ];
 
-    // Relasi ke Mata Pelajaran
+    /**
+     * @return BelongsTo<MataPelajaran, $this>
+     */
     public function mapel(): BelongsTo
     {
         return $this->belongsTo(MataPelajaran::class, 'mapel_id');
     }
 
-    // Relasi ke User (Tentor pengampu)
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function tentor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'tentor_id');
     }
 
-    // Relasi Many-to-Many ke Siswa anggota kelompok
+    /**
+     * @return BelongsToMany<Siswa, $this, Pivot>
+     */
     public function siswa(): BelongsToMany
     {
         return $this->belongsToMany(Siswa::class, 'pemetaan_kelompok', 'kelompok_id', 'siswa_id')
             ->withTimestamps();
     }
 
-    // Relasi ke sesi pertemuan/jadwal
+    /**
+     * @return HasMany<JadwalKelompok, $this>
+     */
     public function jadwalKelompok(): HasMany
     {
         return $this->hasMany(JadwalKelompok::class, 'kelompok_id');

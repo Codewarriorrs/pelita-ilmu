@@ -3,7 +3,7 @@
     <nav class="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6" aria-label="Navigasi utama">
         <!-- Logo -->
         <a href="{{ route('home') }}" class="flex items-center gap-2 shrink-0">
-            <img src="{{ asset('images/logo-bimbel-removebg.png') }}" alt="Logo Pelita Ilmu" class="h-14 w-14 object-contain" onerror="this.src='{{ asset('images/logo-bimbel.png') }}'">
+            <img src="{{ asset('images/logo-bimbel-icon.webp') }}" width="56" height="56" alt="Logo Pelita Ilmu" class="h-14 w-14 object-contain" onerror="this.src='{{ asset('images/logo-bimbel-removebg.png') }}'">
             <div class="flex flex-col">
                 <span class="font-headline text-[22px] text-primary font-black leading-tight">
                     Pelita Ilmu

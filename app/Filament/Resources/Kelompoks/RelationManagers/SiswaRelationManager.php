@@ -18,6 +18,11 @@ class SiswaRelationManager extends RelationManager
 
     protected static ?string $recordTitleAttribute = 'nama_lengkap';
 
+    public function isReadOnly(): bool
+    {
+        return ! (auth()->user()?->isAdmin() ?? false);
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema
@@ -60,12 +65,14 @@ class SiswaRelationManager extends RelationManager
                     ->preloadRecordSelect()
                     ->recordSelectSearchColumns(['nama_lengkap', 'asal_sekolah'])
                     ->recordSelectOptionsQuery(fn ($query) => $query->where('siswa.status_siswa', '!=', 'NONAKTIF')->select(['siswa.id', 'siswa.nama_lengkap', 'siswa.asal_sekolah', 'siswa.kategori_kelas', 'siswa.status_siswa']))
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                    ->authorize(fn () => auth()->user()?->isAdmin() ?? false)
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])
             ->actions([
                 DetachAction::make()
                     ->label('Keluarkan dari Kelompok')
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                    ->authorize(fn () => auth()->user()?->isAdmin() ?? false)
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])
             ->emptyStateHeading('Belum Ada Siswa di Kelompok Ini')
             ->emptyStateDescription('Klik "Tambah Siswa ke Kelompok Ini" untuk mendaftarkan siswa.')

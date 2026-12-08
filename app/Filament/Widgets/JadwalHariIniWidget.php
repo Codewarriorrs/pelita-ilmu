@@ -22,16 +22,26 @@ class JadwalHariIniWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return auth()->check();
+        /** @var \App\Models\User|null $user */
+        $user = auth()->user();
+
+        return (bool) ($user && ($user->isAdmin() || $user->isTentor()));
     }
 
     public function table(Table $table): Table
     {
+        /** @var \App\Models\User|null $user */
+        $user = auth()->user();
+
         $query = JadwalKelompok::query()
             ->with([
                 'kelompok.tentor',
                 'kelompok.mapel',
-            ]);
+            ])
+            ->when($user && $user->isTentor(), fn (Builder $q) => $q->whereHas(
+                'kelompok',
+                fn (Builder $kq) => $kq->where('tentor_id', $user->id)
+            ));
 
         return $table
             ->query($query)
@@ -85,8 +95,8 @@ class JadwalHariIniWidget extends BaseWidget
                 TextColumn::make('jam_sesi')
                     ->label('Jam Pelaksanaan')
                     ->state(function (JadwalKelompok $record): string {
-                        $mulai = $record->kelompok?->jam_mulai ? substr((string) $record->kelompok->jam_mulai, 0, 5) : '-';
-                        $selesai = $record->kelompok?->jam_selesai ? substr((string) $record->kelompok->jam_selesai, 0, 5) : '-';
+                        $mulai = $record->effective_jam_mulai ? substr((string) $record->effective_jam_mulai, 0, 5) : '-';
+                        $selesai = $record->effective_jam_selesai ? substr((string) $record->effective_jam_selesai, 0, 5) : '-';
                         return "{$mulai} - {$selesai} WIB";
                     })
                     ->badge()
@@ -94,11 +104,11 @@ class JadwalHariIniWidget extends BaseWidget
 
                 TextColumn::make('status_sesi')
                     ->label('Status Sesi')
-                    ->default('Terjadwal')
+                    ->default('TERJADWAL')
                     ->badge()
                     ->color(fn (?string $state): string => match ($state) {
                         'SELESAI' => 'success',
-                        'BERJALAN' => 'warning',
+                        'TERJADWAL' => 'info',
                         'BATAL' => 'danger',
                         default => 'gray',
                     }),

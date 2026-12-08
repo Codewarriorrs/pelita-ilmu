@@ -13,8 +13,8 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -35,7 +35,7 @@ class MataPelajaranResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = auth()->user();
 
-        return $user?->isAdmin() ?? true;
+        return $user?->isAdmin() ?? false;
     }
 
     public static function form(Schema $schema): Schema
@@ -47,7 +47,28 @@ class MataPelajaranResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->placeholder('Contoh: Fisika / Matematika Wajib / Geografi')
-                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim($state) : $state),
+                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim($state) : $state)
+                    ->rule(fn (Get $get, ?MataPelajaran $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                        $normalized = mb_strtolower(trim((string) $value));
+                        if ($normalized === '') {
+                            return;
+                        }
+
+                        $jenjang = $get('jenjang');
+                        $exists = MataPelajaran::query()
+                            ->when($record, fn ($q) => $q->where('id', '!=', $record->id))
+                            ->whereRaw('LOWER(TRIM(nama_mapel)) = ?', [$normalized])
+                            ->when(
+                                filled($jenjang),
+                                fn ($q) => $q->where('jenjang', $jenjang),
+                                fn ($q) => $q->whereNull('jenjang')
+                            )
+                            ->exists();
+
+                        if ($exists) {
+                            $fail('Mata pelajaran dengan nama tersebut pada jenjang ini sudah terdaftar.');
+                        }
+                    }),
 
                 Select::make('jenjang')
                     ->label('Jenjang Pendidikan')

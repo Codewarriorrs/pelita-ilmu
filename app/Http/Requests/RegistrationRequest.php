@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RegistrationRequest extends FormRequest
 {
@@ -63,14 +64,53 @@ class RegistrationRequest extends FormRequest
             'kelas' => ['required', 'string', 'max:50'],
             'tingkat_kelas' => ['nullable', 'string', 'max:50'],
             'kategori_kelas' => ['required', 'string', 'in:Reguler,Privat,KELOMPOK,PRIVAT'],
-            'minat_program' => ['required', 'string'],
-            'mata_pelajaran' => ['nullable', 'array'],
+            'minat_program' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::in([
+                    'TK',
+                    'SD Kelas 1-5',
+                    'SD Kelas 6',
+                    'SD Kelas 6 TKA',
+                    'SMP 1 Mapel',
+                    'SMP 2 Mapel',
+                    'SMP 3 Mapel',
+                    'SMP 4 Mapel',
+                    'SMP 5 Mapel',
+                    'SMP 6 Mapel',
+                    'SMP TKA 1 Mapel',
+                    'SMP TKA 2 Mapel',
+                    'SMA 1 Mapel',
+                    'SMA 2 Mapel',
+                    'SMA 3 Mapel',
+                    'SMA 4 Mapel',
+                    'SMA 5 Mapel',
+                    'SMA 6 Mapel',
+                    'SMA UTBK 1',
+                    'SMA UTBK 2',
+                    'SMA UTBK 3',
+                    'SMA UTBK 4',
+                    'SMA UTBK+Reg 1',
+                    'SMA UTBK+Reg 2',
+                    'SMA UTBK+Reg 3',
+                    'SMA UTBK+Reg 4',
+                ]),
+            ],
+            'mata_pelajaran' => ['nullable', 'array', 'max:10'],
+            'mata_pelajaran.*' => ['string', 'max:80'],
             'alamat_rumah' => ['required', 'string', 'min:5', 'max:255'],
             'nama_ortu' => ['required', 'string', 'min:3', 'max:100'],
             'no_telp_ortu' => ['required', 'string', 'regex:/^[0-9]{9,15}$/'],
             'no_telp_siswa' => ['nullable', 'string', 'regex:/^[0-9]{9,15}$/'],
             'paket_pendaftaran' => ['required', 'string', 'in:Hanya Pendaftaran,Dengan Kaos (+Rp70.000)'],
-            'ukuran_kaos' => ['required_if:paket_pendaftaran,Dengan Kaos (+Rp70.000)', 'nullable', 'string', 'in:S,M,L,XL,XXL'],
+            'ukuran_kaos' => [
+                'prohibited_unless:paket_pendaftaran,Dengan Kaos (+Rp70.000)',
+                'required_if:paket_pendaftaran,Dengan Kaos (+Rp70.000)',
+                'nullable',
+                'string',
+                'in:S,M,L,XL,XXL',
+            ],
             'website_address' => ['nullable', 'max:0', 'prohibited'],
         ];
     }

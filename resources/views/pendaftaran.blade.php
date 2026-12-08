@@ -4,7 +4,7 @@
 
 @section('content')
     <!-- SOLID HEADER BANNER -->
-    <section class="bg-primary text-white py-10 lg:py-12 relative overflow-hidden">
+    <section class="bg-primary-2 text-white py-10 lg:py-12 relative overflow-hidden">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center relative z-10">
             <p class="text-highlight text-xs sm:text-sm font-headline font-black uppercase tracking-widest mb-3">
                 Formulir Pendaftaran Siswa Baru
@@ -298,7 +298,7 @@
                                 <label for="nomor_telepon_siswa" class="block text-xs sm:text-sm font-bold text-void font-subtitle">
                                     Nomor WhatsApp / HP Siswa
                                 </label>
-                                <span class="text-[11px] text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md border border-black font-body">Opsional</span>
+                                <span class="text-[11px] text-stone-700 bg-stone-100 px-2 py-0.5 rounded-md border border-black font-body">Opsional</span>
                             </div>
                             <input
                                 type="tel"

@@ -28,9 +28,11 @@ class SiswaResource extends Resource
 {
     protected static ?string $model = Siswa::class;
 
+    protected static ?string $recordTitleAttribute = 'nama_lengkap';
+
     public static function canCreate(): bool
     {
-        return auth()->user()?->isAdmin() ?? true;
+        return auth()->user()?->isAdmin() ?? false;
     }
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-academic-cap';
@@ -144,6 +146,7 @@ class SiswaResource extends Resource
                 TextInput::make('biaya_bulanan')
                     ->label('Biaya Bulanan (SPP)')
                     ->numeric()
+                    ->minValue(0)
                     ->prefix('Rp')
                     ->default(0),
                 Textarea::make('alamat_rumah')
@@ -207,7 +210,7 @@ class SiswaResource extends Resource
                     ->searchable()
                     ->columnSpanFull()
                     ->helperText('Pilih kelompok belajar yang diikuti oleh siswa.')
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false),
                 Textarea::make('keterangan')
                     ->label('Keterangan')
                     ->placeholder('Catatan atau keterangan khusus siswa')
@@ -285,7 +288,7 @@ class SiswaResource extends Resource
                 TextColumn::make('biaya_bulanan')
                     ->label('Biaya/Bln')
                     ->money('IDR', locale: 'id')
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false),
                 TextColumn::make('keterangan')
                     ->label('Keterangan')
                     ->limit(25)
@@ -295,7 +298,13 @@ class SiswaResource extends Resource
             ->filters([
                 \Filament\Tables\Filters\SelectFilter::make('kelompok')
                     ->label('Kelompok Belajar')
-                    ->relationship('kelompok', 'nama_kelompok')
+                    ->relationship(
+                        name: 'kelompok',
+                        titleAttribute: 'nama_kelompok',
+                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isTentor()
+                            ? $query->where('tentor_id', auth()->id())
+                            : $query
+                    )
                     ->searchable()
                     ->preload(),
                 \Filament\Tables\Filters\SelectFilter::make('status_siswa')
@@ -359,15 +368,15 @@ class SiswaResource extends Resource
                     ->icon('heroicon-o-banknotes')
                     ->tooltip('Bayar SPP')
                     ->color('success')
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? true)
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false)
                     ->url(fn (Siswa $record): string => \App\Filament\Resources\PembayaranResource::getUrl('create', ['siswa_id' => $record->id])),
                 ViewAction::make()->iconButton(),
-                EditAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? true),
-                DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                EditAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? false),
+                DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                    DeleteBulkAction::make()->visible(fn () => auth()->user()?->isAdmin() ?? false),
                 ]),
             ])->emptyStateHeading('Belum Ada Data Siswa');
     }

@@ -395,32 +395,38 @@ class RekapPresensiMatrix extends Page
         ];
 
         $callback = function () use ($matrix, $bulanNama): void {
-            // Clean output buffers to prevent corrupt files or hung downloads
-            while (ob_get_level() > 0) {
-                ob_end_clean();
-            }
+            $sanitizeCsv = static function (mixed $value): mixed {
+                if (! is_string($value)) {
+                    return $value;
+                }
+
+                $trimmed = ltrim($value, " \t\r\n");
+                if ($trimmed !== '' && $trimmed !== '-' && in_array($trimmed[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'" . $value;
+                }
+
+                return $value;
+            };
 
             $output = fopen('php://output', 'w');
 
-            // Write UTF-8 BOM so Microsoft Excel on Windows opens non-ASCII characters & Indonesian accents correctly
             fputs($output, "\xEF\xBB\xBF");
 
-            // Header 1: Basic info
             fputcsv($output, ['REKAPITULASI PRESENSI SISWA - PELITA ILMU']);
             fputcsv($output, ['PERIODE: ' . strtoupper($bulanNama)]);
             fputcsv($output, []);
 
-            // Build dynamic headers
             $headers1 = ['NO', 'NAMA SISWA', 'KELAS'];
             foreach ($matrix['mapelList'] as $mId => $m) {
+                $mapelLabel = strtoupper((string) $sanitizeCsv($m['nama']));
                 $sessions = $matrix['sessionsByMapel'][$mId] ?? [];
                 $count = count($sessions);
                 if ($count === 0) {
-                    $headers1[] = strtoupper($m['nama']);
+                    $headers1[] = $mapelLabel;
                 } else {
                     foreach ($sessions as $pIdx => $jadwal) {
                         $tglLabel = Carbon::parse($jadwal->tanggal_sesi)->format('d/m');
-                        $headers1[] = strtoupper($m['nama']) . ' - P' . ($pIdx + 1) . ' (' . $tglLabel . ')';
+                        $headers1[] = $mapelLabel . ' - P' . ($pIdx + 1) . ' (' . $tglLabel . ')';
                     }
                 }
             }
@@ -438,10 +444,12 @@ class RekapPresensiMatrix extends Page
                 $countS = 0;
                 $countA = 0;
 
+                $kelasDisplay = $s->kelas ?: ($s->kategori_kelas ?: '-');
+
                 $row = [
                     $no++,
-                    $s->nama_lengkap,
-                    $s->kelas ?: ($s->kategori_kelas ?: '-'),
+                    $sanitizeCsv($s->nama_lengkap),
+                    $sanitizeCsv($kelasDisplay),
                 ];
 
                 foreach ($matrix['mapelList'] as $mId => $m) {

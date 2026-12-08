@@ -52,6 +52,11 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('filament.components.sidebar-logout'),
             )
             ->renderHook(
+                \Filament\View\PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER,
+                fn () => view('filament.resources.pembayaran-resource.components.sticky-scrollbar'),
+                scopes: \App\Filament\Resources\PembayaranResource\Pages\ListPembayarans::class,
+            )
+            ->renderHook(
                 \Filament\View\PanelsRenderHook::HEAD_START,
                 fn () => new \Illuminate\Support\HtmlString('
                     <link rel="icon" type="image/png" href="' . asset('images/logo-bimbel-removebg.png') . '">
@@ -74,12 +79,13 @@ class AdminPanelProvider extends PanelProvider
                             display: block !important;
                         }
 
-                        /* ===== SIDEBAR Z-INDEX FIX (Mencegah elemen tabel bocor di mobile) ===== */
-                        .fi-sidebar {
-                            z-index: 9999 !important;
-                        }
-                        .fi-sidebar-close-overlay {
-                            z-index: 9998 !important;
+                        @media (max-width: 1023px) {
+                            .fi-sidebar {
+                                z-index: 35 !important;
+                            }
+                            .fi-sidebar-close-overlay {
+                                z-index: 34 !important;
+                            }
                         }
 
                         /* ===== TOPBAR / NAVBAR: Putih Gradasi Hijau Tosca + Aksen Kuning + Hijau Gelap ===== */
@@ -586,6 +592,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                \App\Http\Middleware\SecurityHeadersMiddleware::class,
             ])
             ->authMiddleware([
                 Authenticate::class,

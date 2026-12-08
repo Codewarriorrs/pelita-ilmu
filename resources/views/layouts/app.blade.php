@@ -57,36 +57,6 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
 
-        <!-- Tailwind CSS & Custom Config -->
-        <script src="https://cdn.tailwindcss.com"></script>
-        <script>
-            tailwind.config = {
-                theme: {
-                    extend: {
-                        colors: {
-                            primary: '#009688',
-                            'primary-dark': '#00796B',
-                            'primary-2': '#193836',
-                            highlight: '#FFE500',
-                            'highlight-dark': '#F5D000',
-                            canvas: '#F8FAFC',
-                            void: '#1E293B',
-                        },
-                        fontFamily: {
-                            sans: ['Instrument Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                            headline: ['Fredoka', 'sans-serif'],
-                            heading: ['Fredoka', 'sans-serif'],
-                            subtitle: ['Nunito', 'sans-serif'],
-                            body: ['Poppins', 'sans-serif'],
-                        }
-                    }
-                }
-            }
-        </script>
-
-        <!-- Alpine.js CDN -->
-        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
         <style>
             body {
                 font-family: 'Instrument Sans', sans-serif;
@@ -165,7 +135,7 @@
         </style>
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        @livewireStyles
+        @stack('styles')
     </head>
     <body class="bg-canvas text-void min-h-screen flex flex-col antialiased selection:bg-primary selection:text-white">
 
@@ -174,7 +144,7 @@
             <div class="relative flex items-center justify-center w-24 h-24 mb-3">
                 <div class="preloader-ring absolute"></div>
                 <div class="relative z-10 w-16 h-16 rounded-full bg-white p-2 shadow-lg flex items-center justify-center">
-                    <img src="{{ asset('images/logo-bimbel.png') }}" alt="Pelita Ilmu" class="w-full h-full object-contain">
+                    <img src="{{ asset('images/logo-bimbel.webp') }}" width="64" height="64" alt="Pelita Ilmu" class="w-full h-full object-contain" onerror="this.src='{{ asset('images/logo-bimbel.png') }}'">
                 </div>
             </div>
             <div class="text-center">
@@ -203,32 +173,32 @@
         @endphp
         <div class="fixed inset-x-0 bottom-4 z-40 mx-auto w-[94vw] max-w-sm h-14 bg-[#193836] border-2 border-black rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex items-center justify-around px-2 md:hidden">
             <!-- Item 1: Beranda -->
-            <a href="{{ route('home') }}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 0 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
-                <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <a href="{{ route('home') }}" aria-label="Beranda" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 0 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
+                <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                 @if($navActive === 0)
                     <span class="text-xs font-headline font-extrabold whitespace-nowrap">Home</span>
                 @endif
             </a>
 
             <!-- Item 2: Program -->
-            <a href="{{ route('home') }}#program" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 1 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
-                <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <a href="{{ route('home') }}#program" aria-label="Program Belajar" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 1 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
+                <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                 @if($navActive === 1)
                     <span class="text-xs font-headline font-extrabold whitespace-nowrap">Program</span>
                 @endif
             </a>
 
             <!-- Item 3: Pendaftaran -->
-            <a href="{{ route('pendaftaran') }}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 2 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
-                <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            <a href="{{ route('pendaftaran') }}" aria-label="Pendaftaran Online" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 2 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
+                <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 @if($navActive === 2)
                     <span class="text-xs font-headline font-extrabold whitespace-nowrap">Daftar</span>
                 @endif
             </a>
 
             <!-- Item 4: Kontak Section -->
-            <a href="{{ route('home') }}#kontak" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 text-white/80 hover:text-white">
-                <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            <a href="{{ route('home') }}#kontak" aria-label="Hubungi Kami" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 text-white/80 hover:text-white">
+                <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
             </a>
         </div>
 
@@ -289,7 +259,7 @@
             </div>
         </div>
 
-        @livewireScripts
+        @stack('scripts')
 
         <script>
             function toggleMobileMenu() {
@@ -708,29 +678,6 @@
                 const overlay = document.getElementById('gameOverlay');
                 overlay.classList.remove('hidden');
                 document.getElementById('overlayTitle').innerText = 'Game Selesai. Skor: ' + score;
-            }
-
-            function createConfetti() {
-                const colors = ['#FFE500', '#009688', '#ffffff', '#FF5722', '#4CAF50'];
-                for (let i = 0; i < 40; i++) {
-                    const confetti = document.createElement('div');
-                    confetti.className = 'fixed pointer-events-none z-[130] rounded-full';
-                    confetti.style.left = Math.random() * 100 + 'vw';
-                    confetti.style.top = Math.random() * 100 + 'vh';
-                    confetti.style.width = (Math.random() * 10 + 6) + 'px';
-                    confetti.style.height = (Math.random() * 10 + 6) + 'px';
-                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-                    confetti.style.opacity = Math.random();
-                    confetti.style.transition = 'all 1.5s ease-out';
-                    document.body.appendChild(confetti);
-
-                    setTimeout(() => {
-                        confetti.style.transform = `translate(${(Math.random() - 0.5) * 200}px, ${(Math.random() - 0.5) * 200}px) scale(0)`;
-                        confetti.style.opacity = '0';
-                    }, 50);
-
-                    setTimeout(() => confetti.remove(), 1500);
-                }
             }
 
             function createConfetti() {

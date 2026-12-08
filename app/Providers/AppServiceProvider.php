@@ -36,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(\App\Models\User::class, \App\Policies\UserPolicy::class);
         Gate::policy(\App\Models\JadwalKelompok::class, \App\Policies\JadwalKelompokPolicy::class);
         Gate::policy(\App\Models\DetailPresensi::class, \App\Policies\DetailPresensiPolicy::class);
+        Gate::policy(\App\Models\Ruangan::class, \App\Policies\RuanganPolicy::class);
 
         // Listen to Login event to trigger Onboarding Tour on new login sessions
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
@@ -48,17 +49,17 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        // [TEMPORARY MEASUREMENT] Pelacak query lambat > 100ms (SQL tanpa binding)
-        \Illuminate\Support\Facades\DB::listen(function ($query) {
-            if ($query->time > 100) {
-                file_put_contents(
-                    'php://stderr',
-                    sprintf("[SLOW_QUERY] Time: %.2f ms | SQL: %s%s", $query->time, $query->sql, PHP_EOL)
-                );
-            }
-        });
+        if (app()->isLocal()) {
+            \Illuminate\Support\Facades\DB::listen(function ($query) {
+                if ($query->time > 100) {
+                    file_put_contents(
+                        'php://stderr',
+                        sprintf("[SLOW_QUERY] Time: %.2f ms | SQL: %s%s", $query->time, $query->sql, PHP_EOL)
+                    );
+                }
+            });
+        }
 
-        // [TEMPORARY MEASUREMENT] Deteksi N+1 di non-production
         \Illuminate\Database\Eloquent\Model::preventLazyLoading(! app()->isProduction());
     }
 }

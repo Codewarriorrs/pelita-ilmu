@@ -9,13 +9,16 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-headline: 'Fredoka', sans-serif;
+    --font-heading: 'Fredoka', sans-serif;
     --font-subtitle: 'Nunito', sans-serif;
     --font-body: 'Poppins', sans-serif;
-    --color-primary: #079a92;
-    --color-primary-2: #325b55;
-    --color-highlight: #FFEF01;
-    --color-canvas: #ffffff;
-    --color-void: #000000;
+    --color-primary: #009688;
+    --color-primary-dark: #00695C;
+    --color-primary-2: #193836;
+    --color-highlight: #FFE500;
+    --color-highlight-dark: #F5D000;
+    --color-canvas: #F8FAFC;
+    --color-void: #1E293B;
 }
 
 @layer base {

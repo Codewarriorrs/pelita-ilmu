@@ -4,11 +4,20 @@ namespace App\Models;
 
 use App\Models\DetailPresensi;
 use App\Models\Kelompok;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property ?Carbon $tanggal_sesi
+ * @property-read ?string $effective_jam_mulai
+ * @property-read ?string $effective_jam_selesai
+ * @property-read ?Kelompok $kelompok
+ * @property-read Collection<int, DetailPresensi> $detailPresensi
+ */
 class JadwalKelompok extends Model
 {
     use HasFactory;
@@ -89,10 +98,17 @@ class JadwalKelompok extends Model
         return $this->jam_selesai ?? $this->kelompok?->jam_selesai;
     }
 
+    /**
+     * @return BelongsTo<Kelompok, $this>
+     */
     public function kelompok(): BelongsTo
     {
         return $this->belongsTo(Kelompok::class, 'kelompok_id');
     }
+
+    /**
+     * @return HasMany<DetailPresensi, $this>
+     */
     public function detailPresensi(): HasMany
 {
     return $this->hasMany(DetailPresensi::class, 'jadwal_id');

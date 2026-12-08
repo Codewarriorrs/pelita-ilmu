@@ -2,13 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
-use App\Models\MataPelajaran;
-use App\Models\Kelompok;
-use App\Models\Siswa;
-use App\Models\User;
-use App\Models\Pembayaran;
 
 return new class extends Migration
 {
@@ -25,11 +20,12 @@ return new class extends Migration
             });
         }
 
-        // Jalankan seeder baru agar sinkron dengan kebutuhan simulasi testing
-        \Illuminate\Support\Facades\Artisan::call('db:seed', [
-            '--class' => 'Database\\Seeders\\DatabaseSeeder',
-            '--force' => true,
-        ]);
+        if (Schema::hasTable('ruangan')) {
+            Artisan::call('db:seed', [
+                '--class' => 'Database\\Seeders\\DatabaseSeeder',
+                '--force' => true,
+            ]);
+        }
     }
 
     public function down(): void

@@ -13,6 +13,13 @@ use Spatie\Permission\Traits\HasRoles;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property ?string $role
+ * @property bool $hide_onboarding_tour
+ */
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
@@ -73,8 +80,8 @@ class User extends Authenticatable implements FilamentUser
             return false;
         }
 
-        return strcasecmp((string) ($this->role ?? 'ADMIN'), 'ADMIN') === 0
-            || (method_exists($this, 'hasRole') && $this->hasRole('ADMIN'));
+        return strcasecmp((string) ($this->role ?? ''), 'ADMIN') === 0
+            || $this->hasRole('ADMIN');
     }
 
     /**
@@ -83,6 +90,6 @@ class User extends Authenticatable implements FilamentUser
     public function isTentor(): bool
     {
         return strcasecmp((string) ($this->role ?? ''), 'TENTOR') === 0
-            || (method_exists($this, 'hasRole') && $this->hasRole('TENTOR'));
+            || $this->hasRole('TENTOR');
     }
 }

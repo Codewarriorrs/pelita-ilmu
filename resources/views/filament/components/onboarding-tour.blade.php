@@ -1,6 +1,6 @@
 @php
     $user = filament()->auth()->user();
-    $role = $user && $user->hasRole('tentor') ? 'tentor' : 'admin';
+    $role = $user && $user->isTentor() ? 'tentor' : 'admin';
     $allTours = config('onboarding', []);
     $shouldAutoStart = session()->pull('show_onboarding_tour', false) && !($user->hide_onboarding_tour ?? false);
 @endphp

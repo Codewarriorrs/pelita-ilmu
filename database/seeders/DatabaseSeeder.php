@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use ZipArchive;
@@ -26,6 +27,10 @@ class DatabaseSeeder extends Seeder
 
     protected function seedRuangans(): void
     {
+        if (! Schema::hasTable('ruangan')) {
+            return;
+        }
+
         $rooms = [
             ['nama_ruangan' => 'Ruang 1 (Utama)', 'kapasitas' => 12, 'fasilitas' => 'AC, Whiteboard, Proyektor'],
             ['nama_ruangan' => 'Ruang 2 (AC)', 'kapasitas' => 10, 'fasilitas' => 'AC, Whiteboard'],

@@ -2,7 +2,7 @@
     <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
         <div class="grid grid-cols-1 gap-8 md:grid-cols-12 items-start">
             <div class="md:col-span-5 flex items-start gap-4">
-                <img src="{{ asset('images/logo-bimbel-removebg.png') }}" alt="Logo Pelita Ilmu" class="h-16 w-16 shrink-0 object-contain drop-shadow" onerror="this.src='{{ asset('images/logo-bimbel.png') }}'">
+                <img src="{{ asset('images/logo-bimbel-icon.webp') }}" width="64" height="64" loading="lazy" decoding="async" alt="Logo Pelita Ilmu" class="h-16 w-16 shrink-0 object-contain drop-shadow" onerror="this.src='{{ asset('images/logo-bimbel-removebg.png') }}'">
                 <div class="space-y-1">
                     <h2 class="font-headline text-xl font-bold text-white">Pelita Ilmu</h2>
                     <p class="font-subtitle text-xs text-highlight font-bold tracking-wide uppercase">Bimbingan Belajar</p>
@@ -44,14 +44,14 @@
             </div>
             <div class="md:col-span-3 space-y-2">
                 <h3 class="font-subtitle text-sm font-bold text-white uppercase tracking-wider">Media Sosial</h3>
-                <ul class="space-y-1 font-body text-xs text-white/85">
+                <ul class="space-y-2 font-body text-xs text-white/85">
                     <li>
-                        <a href="https://www.instagram.com/bimbelpelitailmu" target="_blank" rel="noopener noreferrer" class="hover:text-highlight transition-colors">
+                        <a href="https://www.instagram.com/bimbelpelitailmu" target="_blank" rel="noopener noreferrer" class="inline-block py-1 hover:text-highlight transition-colors">
                             Instagram: <strong>@bimbelpelitailmu</strong>
                         </a>
                     </li>
                     <li>
-                        <a href="https://www.tiktok.com/@bimbelpelitailmu" target="_blank" rel="noopener noreferrer" class="hover:text-highlight transition-colors">
+                        <a href="https://www.tiktok.com/@bimbelpelitailmu" target="_blank" rel="noopener noreferrer" class="inline-block py-1 hover:text-highlight transition-colors">
                             TikTok: <strong>@bimbelpelitailmu</strong>
                         </a>
                     </li>

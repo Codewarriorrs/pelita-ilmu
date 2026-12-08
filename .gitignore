@@ -85,3 +85,9 @@ test_*.php
 # Data & Spreadsheets
 *.xlsx
 *.csv
+
+# Local Audit Reports & Testing Tools
+/audit-reports/
+/.agents/skills/security-audit/
+/tests/e2e/
+/tests/load/

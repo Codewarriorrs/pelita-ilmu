@@ -172,10 +172,6 @@
             color: #ffffff !important;
             box-shadow: 0 1px 2px rgba(15, 118, 110, 0.2);
         }
-            box-shadow: 0 1px 2px rgba(15, 118, 110, 0.2);
-        }
-            box-shadow: 0 1px 2px rgba(15, 118, 110, 0.25);
-        }
 
         .po-qf-btn--active:hover {
             background: #0d655e !important;

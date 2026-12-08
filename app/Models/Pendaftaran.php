@@ -4,7 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property ?Carbon $tanggal_masuk
+ * @property ?array<int, string> $pilihan_mapel
+ * @property-read array<int, string> $mapel_list
+ * @property-read string $formatted_wa
+ * @property-read string $wa_url
+ * @property-read string $program_clean
+ */
 class Pendaftaran extends Model
 {
     use HasFactory;
@@ -64,8 +73,15 @@ class Pendaftaran extends Model
                         ->first();
 
                     if ($siswa) {
-                        $siswa->kelompok()->detach();
-                        $siswa->delete();
+                        if ($siswa->pembayarans()->exists() || $siswa->detailPresensi()->exists()) {
+                            $siswa->update([
+                                'status_siswa' => 'NONAKTIF',
+                                'tanggal_keluar' => now()->toDateString(),
+                            ]);
+                        } else {
+                            $siswa->kelompok()->detach();
+                            $siswa->delete();
+                        }
                     }
                 }
             }

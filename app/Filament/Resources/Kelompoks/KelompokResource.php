@@ -26,9 +26,11 @@ class KelompokResource extends Resource
 {
     protected static ?string $model = Kelompok::class;
 
+    protected static ?string $recordTitleAttribute = 'nama_kelompok';
+
     public static function canCreate(): bool
     {
-        return auth()->user()?->isAdmin() ?? true;
+        return auth()->user()?->isAdmin() ?? false;
     }
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
@@ -174,7 +176,7 @@ class KelompokResource extends Resource
                 TextColumn::make('tentor.name')
                     ->label('Tentor')
                     ->sortable()
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false),
 
                 TextColumn::make('jadwal_hari')
                     ->label('Hari'),
@@ -201,8 +203,8 @@ class KelompokResource extends Resource
             ])
             ->actions([
                 ViewAction::make()->iconButton(),
-                EditAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? true),
-                DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? true),
+                EditAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? false),
+                DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
