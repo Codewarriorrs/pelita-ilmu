@@ -26,10 +26,12 @@ return new class extends Migration
         }
 
         // Jalankan seeder baru agar sinkron dengan kebutuhan simulasi testing
-        \Illuminate\Support\Facades\Artisan::call('db:seed', [
-            '--class' => 'Database\\Seeders\\DatabaseSeeder',
-            '--force' => true,
-        ]);
+        if (Schema::hasTable('ruangan')) {
+            \Illuminate\Support\Facades\Artisan::call('db:seed', [
+                '--class' => 'Database\\Seeders\\DatabaseSeeder',
+                '--force' => true,
+            ]);
+        }
     }
 
     public function down(): void

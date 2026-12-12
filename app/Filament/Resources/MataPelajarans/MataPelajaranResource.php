@@ -14,10 +14,10 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class MataPelajaranResource extends Resource
 {
@@ -47,7 +47,23 @@ class MataPelajaranResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->placeholder('Contoh: Fisika / Matematika Wajib / Geografi')
-                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim($state) : $state),
+                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim($state) : $state)
+                    ->unique(table: 'mata_pelajaran', column: 'nama_mapel', ignoreRecord: true)
+                    ->rule(fn (?MataPelajaran $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                        $normalized = mb_strtolower(trim((string) $value));
+                        if ($normalized === '') {
+                            return;
+                        }
+
+                        $exists = MataPelajaran::query()
+                            ->when($record, fn (Builder $q) => $q->where('id', '!=', $record->id))
+                            ->whereRaw('LOWER(TRIM(nama_mapel)) = ?', [$normalized])
+                            ->exists();
+
+                        if ($exists) {
+                            $fail('Mata pelajaran dengan nama tersebut sudah terdaftar.');
+                        }
+                    }),
 
                 Select::make('jenjang')
                     ->label('Jenjang Pendidikan')

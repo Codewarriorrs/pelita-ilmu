@@ -71,9 +71,13 @@
                                 name="nama_lengkap"
                                 value="{{ old('nama_lengkap') }}"
                                 placeholder="Contoh: Muhammad Rian Pratama"
+                                oninput="this.value = this.value.replace(/[0-9]/g, '')"
+                                pattern="[^0-9]+"
+                                title="Nama lengkap tidak boleh mengandung angka"
                                 required
                                 class="w-full rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void placeholder:text-stone-400 focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body"
                             >
+                            <p class="mt-1 text-[11px] text-stone-500 font-body">Isi dengan huruf saja (tanpa angka).</p>
                         </div>
 
                         <!-- Nama Panggilan -->
@@ -87,9 +91,13 @@
                                 name="nama_panggilan"
                                 value="{{ old('nama_panggilan') }}"
                                 placeholder="Contoh: Rian"
+                                oninput="this.value = this.value.replace(/[0-9]/g, '')"
+                                pattern="[^0-9]+"
+                                title="Nama panggilan tidak boleh mengandung angka"
                                 required
                                 class="w-full rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void placeholder:text-stone-400 focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body"
                             >
+                            <p class="mt-1 text-[11px] text-stone-500 font-body">Isi dengan huruf saja (tanpa angka).</p>
                         </div>
 
                         <!-- Tanggal Lahir -->
@@ -266,9 +274,13 @@
                                 name="nama_ortu"
                                 value="{{ old('nama_ortu') }}"
                                 placeholder="Contoh: Bapak Hendra / Ibu Sri"
+                                oninput="this.value = this.value.replace(/[0-9]/g, '')"
+                                pattern="[^0-9]+"
+                                title="Nama orang tua / wali tidak boleh mengandung angka"
                                 required
                                 class="w-full rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void placeholder:text-stone-400 focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body"
                             >
+                            <p class="mt-1 text-[11px] text-stone-500 font-body">Isi dengan huruf saja (tanpa angka).</p>
                         </div>
 
                         <!-- No WA Ortu -->
@@ -556,6 +568,7 @@
         const initialJenjang = @json(old('jenjang', request('jenjang', '')));
         const initialKelas = @json(old('kelas', old('tingkat_kelas', '')));
         const initialProgram = @json(old('minat_program', ''));
+        let initialMapels = @json(old('mata_pelajaran', []));
 
         function handleJenjangChange(preserve = false) {
             const jenjangSelect = document.getElementById('jenjang');
@@ -734,14 +747,16 @@
             }
 
             list.forEach((mapel) => {
+                const isChecked = Array.isArray(initialMapels) && initialMapels.includes(mapel);
                 const label = document.createElement('label');
                 label.className = 'flex items-center gap-2.5 p-3.5 rounded-xl border-2 border-black bg-stone-50 hover:bg-white hover:border-primary cursor-pointer text-xs font-semibold text-void transition-all shadow-sm font-body';
                 label.innerHTML = `
-                    <input type="checkbox" name="mata_pelajaran[]" value="${mapel}" onchange="handleMapelCheck(this, ${exactCount})" class="mapel-cb h-4 w-4 text-primary rounded border-black focus:ring-0">
+                    <input type="checkbox" name="mata_pelajaran[]" value="${mapel}" ${isChecked ? 'checked' : ''} onchange="handleMapelCheck(this, ${exactCount})" class="mapel-cb h-4 w-4 text-primary rounded border-black focus:ring-0">
                     <span>${mapel}</span>
                 `;
                 checkboxesDiv.appendChild(label);
             });
+            initialMapels = [];
 
             updateMapelBadge(exactCount);
         }
@@ -792,8 +807,129 @@
             }
         }
 
+        function closeAllCustomDropdowns(exceptMenu = null) {
+            document.querySelectorAll('.custom-select-menu').forEach((menu) => {
+                if (menu !== exceptMenu) {
+                    menu.classList.add('hidden');
+                    const chevron = menu.parentElement?.querySelector('.custom-select-chevron');
+                    if (chevron) chevron.classList.remove('rotate-180');
+                }
+            });
+        }
+
+        function enhanceScrollableSelect(selectEl) {
+            if (!selectEl || selectEl.dataset.enhanced === '1') return;
+            selectEl.dataset.enhanced = '1';
+
+            const wrapper = document.createElement('div');
+            const widthClass = selectEl.classList.contains('sm:w-1/2') ? 'sm:w-1/2' : 'w-full';
+            wrapper.className = `relative ${widthClass} custom-select-wrap`;
+            selectEl.parentNode.insertBefore(wrapper, selectEl);
+            wrapper.appendChild(selectEl);
+
+            selectEl.className = 'absolute inset-0 w-full h-full opacity-0 pointer-events-none';
+            selectEl.tabIndex = -1;
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'w-full rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body flex items-center justify-between gap-3 text-left';
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'truncate';
+
+            const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            chevron.setAttribute('viewBox', '0 0 24 24');
+            chevron.setAttribute('fill', 'none');
+            chevron.setAttribute('stroke', 'currentColor');
+            chevron.setAttribute('stroke-width', '2.5');
+            chevron.setAttribute('class', 'w-4 h-4 shrink-0 text-void transition-transform duration-150 custom-select-chevron');
+            chevron.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />';
+
+            trigger.appendChild(labelSpan);
+            trigger.appendChild(chevron);
+
+            const menu = document.createElement('div');
+            menu.className = 'hidden absolute left-0 right-0 top-[calc(100%+6px)] z-50 rounded-xl border-2 border-black bg-white shadow-lg max-h-60 overflow-y-auto py-1 custom-select-menu';
+            menu.setAttribute('role', 'listbox');
+
+            wrapper.appendChild(trigger);
+            wrapper.appendChild(menu);
+
+            function syncUI() {
+                const isDisabled = selectEl.disabled;
+                trigger.disabled = isDisabled;
+                trigger.classList.toggle('opacity-50', isDisabled);
+                trigger.classList.toggle('bg-stone-200', isDisabled);
+                trigger.classList.toggle('cursor-not-allowed', isDisabled);
+                trigger.classList.toggle('bg-stone-50', !isDisabled);
+                trigger.classList.toggle('cursor-pointer', !isDisabled);
+
+                const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+                labelSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+                labelSpan.classList.toggle('text-stone-400', !selectEl.value);
+
+                menu.innerHTML = '';
+                Array.from(selectEl.options).forEach((opt) => {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.setAttribute('role', 'option');
+                    const isSelected = opt.value === selectEl.value && opt.value !== '';
+                    item.className = `w-full text-left px-4 py-2.5 text-sm font-body transition-colors ${
+                        isSelected
+                            ? 'bg-primary text-white font-semibold'
+                            : (opt.value === '' ? 'text-stone-400 hover:bg-stone-100' : 'text-void hover:bg-stone-100')
+                    }`;
+                    item.textContent = opt.textContent;
+                    item.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        selectEl.value = opt.value;
+                        menu.classList.add('hidden');
+                        chevron.classList.remove('rotate-180');
+                        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                    menu.appendChild(item);
+                });
+            }
+
+            trigger.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                if (selectEl.disabled) return;
+                const willOpen = menu.classList.contains('hidden');
+                closeAllCustomDropdowns(willOpen ? menu : null);
+                menu.classList.toggle('hidden', !willOpen);
+                chevron.classList.toggle('rotate-180', willOpen);
+            });
+
+            selectEl.addEventListener('change', syncUI);
+
+            const observer = new MutationObserver(() => syncUI());
+            observer.observe(selectEl, {
+                childList: true,
+                attributes: true,
+                attributeFilter: ['disabled']
+            });
+
+            syncUI();
+        }
+
         // Initialize on DOMContentLoaded & Submit guard
         document.addEventListener('DOMContentLoaded', function() {
+            ['jenjang', 'kelas', 'minat_program', 'ukuran_kaos'].forEach((id) => {
+                enhanceScrollableSelect(document.getElementById(id));
+            });
+
+            document.addEventListener('click', (ev) => {
+                if (!ev.target.closest('.custom-select-wrap')) {
+                    closeAllCustomDropdowns();
+                }
+            });
+
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape') {
+                    closeAllCustomDropdowns();
+                }
+            });
+
             handlePaketPendaftaranChange();
 
             if (initialJenjang) {
@@ -802,6 +938,8 @@
                     jenjangSelect.value = initialJenjang;
                     handleJenjangChange(true);
                 }
+            } else {
+                handleJenjangChange(false);
             }
 
             const form = document.querySelector('form[action*="daftar"]');

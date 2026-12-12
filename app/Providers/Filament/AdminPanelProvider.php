@@ -52,6 +52,11 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('filament.components.sidebar-logout'),
             )
             ->renderHook(
+                \Filament\View\PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER,
+                fn () => view('filament.resources.pembayaran-resource.components.sticky-scrollbar'),
+                scopes: \App\Filament\Resources\PembayaranResource\Pages\ListPembayarans::class,
+            )
+            ->renderHook(
                 \Filament\View\PanelsRenderHook::HEAD_START,
                 fn () => new \Illuminate\Support\HtmlString('
                     <link rel="icon" type="image/png" href="' . asset('images/logo-bimbel-removebg.png') . '">
