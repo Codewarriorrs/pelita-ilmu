@@ -83,7 +83,20 @@ class PembayaranOverviewWidget extends BaseWidget
 
     public function setSpecificMonth(int|string $bulan): void
     {
-        $this->dispatch('set-specific-month', bulan: (int) $bulan);
+        $raw = (string) $bulan;
+
+        if (str_starts_with($raw, 'YEAR:')) {
+            $year = (int) substr($raw, 5);
+            if ($year >= 2000 && $year <= 2100) {
+                $this->dispatch('set-specific-year', tahun: $year);
+            }
+
+            return;
+        }
+
+        if (is_numeric($raw) && (int) $raw >= 1 && (int) $raw <= 12) {
+            $this->dispatch('set-specific-month', bulan: (int) $raw);
+        }
     }
 
     protected function getColumns(): int | array | null
@@ -102,7 +115,7 @@ class PembayaranOverviewWidget extends BaseWidget
     protected function resolveFilterContext(): array
     {
         $periodeRaw = $this->tableFilters['periode_waktu']['value'] ?? null;
-        $periodeWaktu = (filled($periodeRaw) && in_array((string) $periodeRaw, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'SEMUA'], true))
+        $periodeWaktu = (filled($periodeRaw) && in_array((string) $periodeRaw, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'TAHUN', 'SEMUA'], true))
             ? (string) $periodeRaw
             : 'BULAN';
 
@@ -148,7 +161,7 @@ class PembayaranOverviewWidget extends BaseWidget
             'SEMUA' => 'Semua Periode',
             default => $bulan !== null
                 ? Carbon::createFromDate($tahun, $bulan, 1)->locale('id')->translatedFormat('F Y')
-                : "Tahun {$tahun} (Semua Bulan)",
+                : "Tahun {$tahun}",
         };
 
         return [
@@ -274,8 +287,11 @@ class PembayaranOverviewWidget extends BaseWidget
             'cardOptions' => self::CARD_OPTIONS,
             'visibleCards' => $this->getVisibleCards(),
             'labelPeriode' => $ctx['label_periode'],
+            'periodeWaktu' => $ctx['periode_waktu'],
+            'activeBulan' => $ctx['bulan'],
             'currentMonth' => $ctx['bulan'] ?? (int) now()->month,
             'currentYear' => $ctx['tahun'] ?? (int) now()->year,
+            'tahunOptions' => \App\Filament\Resources\PembayaranResource::getTahunOptions(),
         ];
     }
 }

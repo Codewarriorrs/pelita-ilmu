@@ -110,6 +110,18 @@ class PublicRegistrationTest extends TestCase
         $this->assertDatabaseMissing('pendaftaran', ['nama_lengkap' => 'Bot Spam Pendaftaran']);
     }
 
+    public function test_public_registration_rejects_names_containing_digits(): void
+    {
+        $response = $this->post('/daftar', $this->basePayload([
+            'nama_lengkap' => 'Calon Siswa 123',
+            'nama_panggilan' => 'Calon99',
+            'nama_ortu' => 'Bapak Budi 01',
+        ]));
+
+        $response->assertSessionHasErrors(['nama_lengkap', 'nama_panggilan', 'nama_ortu']);
+        $this->assertDatabaseMissing('pendaftaran', ['nama_lengkap' => 'Calon Siswa 123']);
+    }
+
     public function test_public_registration_rejects_ukuran_kaos_when_hanya_pendaftaran_selected(): void
     {
         $response = $this->post('/daftar', $this->basePayload([

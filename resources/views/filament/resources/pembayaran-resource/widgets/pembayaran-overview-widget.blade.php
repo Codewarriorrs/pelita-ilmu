@@ -239,7 +239,7 @@
                         </svg>
                         <select 
                             wire:change="setSpecificMonth($event.target.value)" 
-                            title="Pilih Bulan untuk Melihat Rekap Pendapatan Bulan Lampau"
+                            title="Pilih Bulan atau Tahun Rekap Pembayaran"
                             style="background: transparent; color: #ffffff; font-size: 0.75rem; font-weight: 800; border: none; outline: none; cursor: pointer; padding: 0.15rem 0.25rem; border-radius: 0.25rem;">
                             @php
                                 $namaBulan = [
@@ -247,37 +247,66 @@
                                     5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
                                     9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
                                 ];
+                                $modeAktif = $periodeWaktu ?? 'BULAN';
+                                $bulanAktif = $activeBulan ?? null;
+                                $isMonthMode = $modeAktif === 'BULAN' && $bulanAktif !== null;
+                                $isYearMode = $modeAktif === 'TAHUN' || ($modeAktif === 'BULAN' && $bulanAktif === null);
                             @endphp
-                            @foreach ($namaBulan as $num => $nama)
-                                <option value="{{ $num }}" {{ (int) ($currentMonth ?? now()->month) === $num ? 'selected' : '' }} style="color: #193836; background: #ffffff;">
-                                    {{ $nama }} {{ $currentYear ?? now()->year }}
-                                </option>
-                            @endforeach
+                            @if ($modeAktif === 'HARI_INI')
+                                <option value="MODE_HARI_INI" selected style="color: #193836; background: #ffffff;">Hari Ini</option>
+                            @elseif ($modeAktif === 'MINGGU_INI')
+                                <option value="MODE_MINGGU_INI" selected style="color: #193836; background: #ffffff;">Minggu Ini</option>
+                            @elseif ($modeAktif === 'SEMUA')
+                                <option value="MODE_SEMUA" selected style="color: #193836; background: #ffffff;">Semua Periode</option>
+                            @elseif ($isYearMode)
+                                <option value="MODE_TAHUN" selected style="color: #193836; background: #ffffff;">Tahun {{ $currentYear ?? now()->year }}</option>
+                            @endif
+                            <optgroup label="Rekap Per Bulan" style="color: #193836; background: #ffffff;">
+                                @foreach ($namaBulan as $num => $nama)
+                                    <option value="{{ $num }}" {{ ($isMonthMode && (int) $bulanAktif === $num) ? 'selected' : '' }} style="color: #193836; background: #ffffff;">
+                                        {{ $nama }} {{ $currentYear ?? now()->year }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                            <optgroup label="Rekap Full 1 Tahun" style="color: #193836; background: #ffffff;">
+                                @foreach (($tahunOptions ?? []) as $thn => $thnLabel)
+                                    <option value="YEAR:{{ $thn }}" style="color: #193836; background: #ffffff;">
+                                        Tahun {{ $thnLabel }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
                         </select>
                     </div>
                 </div>
 
-                <!-- Quick Filter Switcher: Hari Ini, Bulan Ini, Semua Periode -->
+                <!-- Quick Filter Switcher: Hari Ini, Bulan Ini, Tahun Ini, Semua -->
                 <div class="po-quick-filter-group" title="Ubah Periode Pemasukan">
                     <button 
                         type="button" 
                         wire:click="setPeriodeFilter('HARI_INI')" 
                         wire:loading.attr="disabled"
-                        class="po-qf-btn {{ str_contains($labelPeriode, 'Hari Ini') ? 'po-qf-btn--active' : '' }}">
+                        class="po-qf-btn {{ $modeAktif === 'HARI_INI' ? 'po-qf-btn--active' : '' }}">
                         Hari Ini
                     </button>
                     <button 
                         type="button" 
                         wire:click="setPeriodeFilter('BULAN')" 
                         wire:loading.attr="disabled"
-                        class="po-qf-btn {{ (!str_contains($labelPeriode, 'Hari Ini') && !str_contains($labelPeriode, 'Semua Periode')) ? 'po-qf-btn--active' : '' }}">
+                        class="po-qf-btn {{ $isMonthMode ? 'po-qf-btn--active' : '' }}">
                         Bulan Ini
+                    </button>
+                    <button 
+                        type="button" 
+                        wire:click="setPeriodeFilter('TAHUN')" 
+                        wire:loading.attr="disabled"
+                        class="po-qf-btn {{ $isYearMode ? 'po-qf-btn--active' : '' }}">
+                        Tahun Ini
                     </button>
                     <button 
                         type="button" 
                         wire:click="setPeriodeFilter('SEMUA')" 
                         wire:loading.attr="disabled"
-                        class="po-qf-btn {{ str_contains($labelPeriode, 'Semua Periode') ? 'po-qf-btn--active' : '' }}">
+                        class="po-qf-btn {{ $modeAktif === 'SEMUA' ? 'po-qf-btn--active' : '' }}">
                         Semua
                     </button>
                 </div>

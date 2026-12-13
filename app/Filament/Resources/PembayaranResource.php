@@ -88,7 +88,7 @@ class PembayaranResource extends Resource
             $statusVal = $livewire->getTableFilterState('status_bayar')['value'] ?? null;
             $metodeVal = $livewire->getTableFilterState('metode_bayar')['value'] ?? null;
 
-            if (filled($periodeVal) && in_array((string) $periodeVal, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'SEMUA'], true)) {
+            if (filled($periodeVal) && in_array((string) $periodeVal, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'TAHUN', 'SEMUA'], true)) {
                 $periodeWaktu = (string) $periodeVal;
             }
             if (filled($bulanVal)) {
@@ -361,7 +361,7 @@ class PembayaranResource extends Resource
                         Carbon::now()->endOfWeek()->endOfDay()->toDateTimeString(),
                     ]),
                     'SEMUA' => $query,
-                    default => $query->where('untuk_tahun', $tahun), // BULAN dengan untuk_bulan === 'ALL'
+                    default => $query->where('untuk_tahun', $tahun), // TAHUN atau BULAN dengan untuk_bulan === 'ALL'
                 };
 
                 if ($statusBayar) {
@@ -581,6 +581,7 @@ class PembayaranResource extends Resource
                         'BULAN' => 'Bulan',
                         'HARI_INI' => 'Hari Ini',
                         'MINGGU_INI' => 'Minggu Ini',
+                        'TAHUN' => 'Tahun',
                         'SEMUA' => 'Semua',
                     ])
                     ->default('BULAN')
@@ -594,6 +595,7 @@ class PembayaranResource extends Resource
                         $labels = [
                             'HARI_INI' => 'Hari Ini',
                             'MINGGU_INI' => 'Minggu Ini',
+                            'TAHUN' => '1 Tahun',
                             'SEMUA' => 'Semua Periode',
                         ];
 

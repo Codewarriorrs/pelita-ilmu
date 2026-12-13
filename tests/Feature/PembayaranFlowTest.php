@@ -113,12 +113,110 @@ class PembayaranFlowTest extends TestCase
             ->assertSet('tableFilters.untuk_bulan.value', 'ALL')
             ->set('tableFilters.periode_waktu.value', 'MINGGU_INI')
             ->assertSet('tableFilters.untuk_bulan.value', 'ALL')
+            ->set('tableFilters.untuk_tahun.value', '2025')
+            ->set('tableFilters.periode_waktu.value', 'TAHUN')
+            ->assertSet('tableFilters.untuk_bulan.value', 'ALL')
+            ->assertSet('tableFilters.untuk_tahun.value', '2025')
             ->set('tableFilters.periode_waktu.value', 'SEMUA')
             ->assertSet('tableFilters.untuk_bulan.value', 'ALL')
             ->set('tableFilters.untuk_bulan.value', '10')
             ->assertSet('tableFilters.periode_waktu.value', 'BULAN');
 
         $component->assertOk();
+    }
+
+    public function test_tahun_mode_filters_single_year_and_updates_overview_widget_without_bulan_badge(): void
+    {
+        $siswa = Siswa::create([
+            'nama_lengkap' => 'Test Rekap Full Satu Tahun',
+            'asal_sekolah' => 'SMAN 2 Test',
+            'kelas' => '11 SMA',
+            'kategori_kelas' => 'Reguler',
+            'tipe_belajar' => 'KELOMPOK',
+            'tipe_jatuh_tempo' => 'AWAL BULAN',
+            'status_siswa' => 'AKTIF',
+            'tanggal_daftar' => '2025-01-01',
+            'biaya_bulanan' => 250000,
+        ]);
+
+        $p2025 = Pembayaran::create([
+            'siswa_id' => $siswa->id,
+            'admin_pencatat_id' => $this->admin->id,
+            'status_bayar' => 'LUNAS',
+            'untuk_bulan' => 11,
+            'untuk_tahun' => 2025,
+            'biaya_dibayar' => 250000,
+            'tanggal_bayar' => '2025-11-05',
+            'metode_bayar' => 'TUNAI',
+        ]);
+
+        $p2026a = Pembayaran::create([
+            'siswa_id' => $siswa->id,
+            'admin_pencatat_id' => $this->admin->id,
+            'status_bayar' => 'LUNAS',
+            'untuk_bulan' => 1,
+            'untuk_tahun' => 2026,
+            'biaya_dibayar' => 310000,
+            'tanggal_bayar' => '2026-01-05',
+            'metode_bayar' => 'TUNAI',
+        ]);
+
+        $p2026b = Pembayaran::create([
+            'siswa_id' => $siswa->id,
+            'admin_pencatat_id' => $this->admin->id,
+            'status_bayar' => 'LUNAS',
+            'untuk_bulan' => 2,
+            'untuk_tahun' => 2026,
+            'biaya_dibayar' => 420000,
+            'tanggal_bayar' => '2026-02-05',
+            'metode_bayar' => 'QRIS',
+        ]);
+
+        // Mode TAHUN (2026): hanya transaksi 2026 yang tampil; transaksi 2025 dikecualikan; tanpa badge Bulan:
+        Livewire::test(ListPembayarans::class)
+            ->set('tableFilters.untuk_tahun.value', '2026')
+            ->set('tableFilters.periode_waktu.value', 'TAHUN')
+            ->set('tableSearch', 'Test Rekap Full Satu Tahun')
+            ->assertCanSeeTableRecords([$p2026a, $p2026b])
+            ->assertCanNotSeeTableRecords([$p2025])
+            ->assertCountTableRecords(2)
+            ->assertSee('Tahun: 2026')
+            ->assertDontSee('Bulan:');
+
+        // Mode SEMUA: transaksi 2025 & 2026 sama-sama tampil
+        Livewire::test(ListPembayarans::class)
+            ->set('tableFilters.periode_waktu.value', 'SEMUA')
+            ->set('tableSearch', 'Test Rekap Full Satu Tahun')
+            ->assertCanSeeTableRecords([$p2025, $p2026a, $p2026b])
+            ->assertCountTableRecords(3);
+
+        // Quick-filter event TAHUN pada ListPembayarans menyetel filter & tahun aktif
+        Livewire::test(ListPembayarans::class)
+            ->dispatch('set-periode-filter', mode: 'TAHUN')
+            ->assertSet('tableFilters.periode_waktu.value', 'TAHUN')
+            ->assertSet('tableFilters.untuk_bulan.value', 'ALL')
+            ->assertSet('tableFilters.untuk_tahun.value', 2026);
+
+        // Overview widget pada mode TAHUN harus menjumlahkan persis transaksi LUNAS tahun 2026 (bukan 2025) & berlabel Tahun 2026
+        $expected2026Total = (float) Pembayaran::query()
+            ->where('status_bayar', 'LUNAS')
+            ->where('untuk_tahun', 2026)
+            ->whereHas('siswa', fn ($sq) => $sq->where('status_siswa', '!=', 'CALON'))
+            ->sum('biaya_dibayar');
+
+        $expectedFormatted = 'Rp ' . number_format($expected2026Total, 0, ',', '.');
+
+        Livewire::test(PembayaranOverviewWidget::class, [
+            'tableFilters' => [
+                'periode_waktu' => ['value' => 'TAHUN'],
+                'untuk_bulan' => ['value' => 'ALL'],
+                'untuk_tahun' => ['value' => '2026'],
+            ],
+        ])
+            ->assertOk()
+            ->assertSee($expectedFormatted)
+            ->assertSee('Tahun 2026')
+            ->assertDontSee('Semua Periode');
     }
 
     public function test_single_month_shows_student_rows_and_multi_period_shows_transaction_rows(): void

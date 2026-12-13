@@ -88,10 +88,10 @@ class AdminPanelProvider extends PanelProvider
                                 overflow-x: hidden !important;
                             }
                             .fi-sidebar {
-                                z-index: 45 !important;
+                                z-index: 35 !important;
                             }
                             .fi-sidebar-close-overlay {
-                                z-index: 44 !important;
+                                z-index: 34 !important;
                             }
                         }
 
