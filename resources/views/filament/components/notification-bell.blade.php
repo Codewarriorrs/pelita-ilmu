@@ -376,6 +376,8 @@ document.addEventListener('alpine:init', () => {
         toasts: [],
         displayLimit: 10,
         pollTimer: null,
+        isFetching: false,
+        visibilityHandler: null,
 
         get visibleItems() {
             return this.rawItems.filter(item => !this.deletedIds.has(String(item.id)));
@@ -397,17 +399,50 @@ document.addEventListener('alpine:init', () => {
                 this.readIds = new Set();
             }
 
-            this.fetchFeed(true);
-            this.pollTimer = setInterval(() => {
-                this.fetchFeed(false);
-            }, 4000);
+            this.visibilityHandler = () => {
+                if (!document.hidden) {
+                    this.fetchFeed(false);
+                }
+            };
+            document.addEventListener('visibilitychange', this.visibilityHandler);
+
+            this.fetchFeed(true).finally(() => this.scheduleNextPoll());
+        },
+
+        destroy() {
+            if (this.pollTimer) {
+                clearTimeout(this.pollTimer);
+                this.pollTimer = null;
+            }
+            if (this.visibilityHandler) {
+                document.removeEventListener('visibilitychange', this.visibilityHandler);
+                this.visibilityHandler = null;
+            }
+        },
+
+        scheduleNextPoll() {
+            if (this.pollTimer) {
+                clearTimeout(this.pollTimer);
+            }
+            this.pollTimer = setTimeout(() => {
+                if (document.hidden) {
+                    this.scheduleNextPoll();
+                    return;
+                }
+                this.fetchFeed(false).finally(() => this.scheduleNextPoll());
+            }, 15000);
         },
 
         toggleDropdown() {
             this.isOpen = !this.isOpen;
+            if (this.isOpen) {
+                this.fetchFeed(false);
+            }
         },
 
         async fetchFeed(isFirstLoad = false) {
+            if (this.isFetching) return;
+            this.isFetching = true;
             try {
                 const res = await fetch('{{ route("notifications.feed") }}', {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -416,7 +451,6 @@ document.addEventListener('alpine:init', () => {
                 const data = await res.json();
                 const newItems = data.items || [];
 
-                // Cek item baru untuk dimunculkan di toast push notif
                 if (!isFirstLoad) {
                     newItems.forEach(item => {
                         const idStr = String(item.id);
@@ -430,6 +464,8 @@ document.addEventListener('alpine:init', () => {
                 this.rawItems = newItems;
             } catch (e) {
                 // Ignore silent network issues
+            } finally {
+                this.isFetching = false;
             }
         },
 

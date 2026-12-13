@@ -119,12 +119,21 @@
             font-size: 0.8125rem;
             font-weight: 500;
         }
+        .rp-container {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+            box-sizing: border-box;
+        }
         .rp-table-wrapper {
             background: #ffffff;
             border: 1px solid #e5e7eb;
             border-radius: 0.75rem;
             box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 100%;
             overflow: auto;
+            -webkit-overflow-scrolling: touch;
             max-height: 68vh;
             isolation: isolate !important;
         }

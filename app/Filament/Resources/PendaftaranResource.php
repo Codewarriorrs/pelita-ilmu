@@ -434,7 +434,7 @@ class PendaftaranResource extends Resource
                                 ->numeric()
                                 ->minValue(0)
                                 ->prefix('Rp')
-                                ->default(200000)
+                                ->default(fn (): int => self::resolveDefaultSpp($record))
                                 ->required()
                                 ->helperText('Nominal SPP bulanan yang akan tercatat pada tagihan siswa.'),
 
@@ -548,6 +548,58 @@ class PendaftaranResource extends Resource
             ->emptyStateHeading('Belum Ada Pendaftaran Online Baru')
             ->emptyStateDescription('Formulir pendaftaran dari Landing Page publik akan ditampilkan otomatis di sini.')
             ->emptyStateIcon('heroicon-o-user-plus');
+    }
+
+    public static function resolveDefaultSpp(Pendaftaran $record): int
+    {
+        $basePrices = [
+            'TK' => 195000,
+            'SD Kelas 1-5' => 195000,
+            'SD Kelas 6' => 250000,
+            'SD Kelas 6 TKA' => 210000,
+            'SMP 1 Mapel' => 110000,
+            'SMP 2 Mapel' => 180000,
+            'SMP 3 Mapel' => 240000,
+            'SMP 4 Mapel' => 290000,
+            'SMP 5 Mapel' => 340000,
+            'SMP 6 Mapel' => 390000,
+            'SMP TKA 1 Mapel' => 130000,
+            'SMP TKA 2 Mapel' => 210000,
+            'SMA 1 Mapel' => 130000,
+            'SMA 2 Mapel' => 220000,
+            'SMA 3 Mapel' => 300000,
+            'SMA 4 Mapel' => 350000,
+            'SMA 5 Mapel' => 400000,
+            'SMA 6 Mapel' => 450000,
+            'SMA UTBK 1' => 175000,
+            'SMA UTBK 2' => 290000,
+            'SMA UTBK 3' => 390000,
+            'SMA UTBK 4' => 470000,
+            'SMA UTBK+Reg 1' => 210000,
+            'SMA UTBK+Reg 2' => 340000,
+            'SMA UTBK+Reg 3' => 450000,
+            'SMA UTBK+Reg 4' => 540000,
+        ];
+
+        $program = trim((string) $record->program_belajar);
+        $base = $basePrices[$program] ?? null;
+
+        if ($base === null && ! empty($record->minat_program)) {
+            foreach ($basePrices as $key => $price) {
+                if (stripos($record->minat_program, $key) !== false) {
+                    $base = $price;
+                    break;
+                }
+            }
+        }
+
+        if ($base === null) {
+            return 200000;
+        }
+
+        $isPrivat = strtoupper(trim((string) $record->kategori_kelas)) === 'PRIVAT';
+
+        return $isPrivat ? $base + 140000 : $base;
     }
 
     public static function getRelations(): array

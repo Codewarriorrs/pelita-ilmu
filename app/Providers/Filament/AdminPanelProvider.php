@@ -61,6 +61,9 @@ class AdminPanelProvider extends PanelProvider
                 fn () => new \Illuminate\Support\HtmlString('
                     <link rel="icon" type="image/png" href="' . asset('images/logo-bimbel-removebg.png') . '">
                     <style>
+                        :root, html, body {
+                            color-scheme: light !important;
+                        }
                         /* ===== LOGIN PAGE BRAND LOGO (6rem) ===== */
                         .fi-simple-layout .fi-logo,
                         .fi-simple-main .fi-logo,
@@ -80,11 +83,15 @@ class AdminPanelProvider extends PanelProvider
                         }
 
                         @media (max-width: 1023px) {
+                            .fi-main {
+                                max-width: 100vw !important;
+                                overflow-x: hidden !important;
+                            }
                             .fi-sidebar {
-                                z-index: 35 !important;
+                                z-index: 45 !important;
                             }
                             .fi-sidebar-close-overlay {
-                                z-index: 34 !important;
+                                z-index: 44 !important;
                             }
                         }
 
@@ -485,8 +492,9 @@ class AdminPanelProvider extends PanelProvider
                                 transform: rotate(180deg);
                             }
 
-                            /* Baris awal: Hanya Nama Lengkap siswa yang muncul */
-                            .page-siswa .fi-ta-table > tbody > tr > td:first-child {
+                            /* Baris awal: Hanya Nama Lengkap siswa yang muncul (handle tabel dengan/tanpa kolom checkbox) */
+                            .page-siswa .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell) > td:nth-child(2),
+                            .page-siswa .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)) > td:first-child {
                                 display: block !important;
                                 padding: 0.1rem 1.5rem 0.1rem 0 !important;
                                 border-bottom: none !important;
@@ -495,24 +503,37 @@ class AdminPanelProvider extends PanelProvider
                                 color: #193836 !important;
                                 width: 100% !important;
                             }
+                            .page-siswa .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell) > td:nth-child(2) *,
+                            .page-siswa .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)) > td:first-child * {
+                                color: #193836 !important;
+                            }
 
-                            /* Detail lain sembunyi sampai di-klik */
-                            .page-siswa .fi-ta-table > tbody > tr:not(.is-expanded) > td:not(:first-child) {
+                            /* Detail lain (termasuk checkbox seleksi) sembunyi sampai kartu di-klik */
+                            .page-siswa .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell):not(.is-expanded) > td:not(:nth-child(2)),
+                            .page-siswa .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)):not(.is-expanded) > td:not(:first-child) {
                                 display: none !important;
                             }
 
                             /* Ketika di-klik / expanded: Buka detail ke bawah */
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td:first-child {
+                            .page-siswa .fi-ta-table > tbody > tr.is-expanded:has(> td.fi-ta-selection-cell) > td:nth-child(2),
+                            .page-siswa .fi-ta-table > tbody > tr.is-expanded:not(:has(> td.fi-ta-selection-cell)) > td:first-child {
                                 border-bottom: 1.5px solid #e2e8f0 !important;
                                 padding-bottom: 0.45rem !important;
                                 margin-bottom: 0.4rem !important;
                             }
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td:not(:first-child) {
+                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td:not(.fi-ta-selection-cell) {
                                 display: block !important;
                                 padding: 0.35rem 0 !important;
                                 border-bottom: 1px dashed #e2e8f0 !important;
                                 font-size: 0.8rem !important;
+                                color: #0f172a !important;
                                 width: 100% !important;
+                            }
+                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td:not(.fi-ta-selection-cell) :not(.fi-badge):not(.fi-badge *):not(svg):not(svg *) {
+                                color: #0f172a !important;
+                            }
+                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td.fi-ta-selection-cell {
+                                display: none !important;
                             }
                             .page-siswa .fi-ta-table > tbody > tr.is-expanded > td:last-child {
                                 border-bottom: none !important;
@@ -525,9 +546,19 @@ class AdminPanelProvider extends PanelProvider
                         }
                     </style>
                     <script>
-                        document.addEventListener("DOMContentLoaded", function() {
-                            if (window.location.pathname.includes("/siswas")) {
-                                document.body.classList.add("page-siswa");
+                        function syncPelitaPageClasses() {
+                            document.documentElement.classList.remove("dark");
+                            try { localStorage.setItem("theme", "light"); } catch (e) {}
+                            document.body.classList.toggle("page-siswa", window.location.pathname.includes("/siswas"));
+                            if (window.innerWidth < 1024 && window.Alpine && window.Alpine.store("sidebar")) {
+                                window.Alpine.store("sidebar").close();
+                            }
+                        }
+                        document.addEventListener("DOMContentLoaded", syncPelitaPageClasses);
+                        document.addEventListener("livewire:navigated", syncPelitaPageClasses);
+                        window.addEventListener("resize", function() {
+                            if (window.innerWidth < 1024 && window.Alpine && window.Alpine.store("sidebar")) {
+                                window.Alpine.store("sidebar").close();
                             }
                         });
                         document.addEventListener("click", function(e) {

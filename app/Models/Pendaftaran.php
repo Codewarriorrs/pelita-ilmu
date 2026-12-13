@@ -163,7 +163,7 @@ class Pendaftaran extends Model
 
         $rincian = "• Program: {$program}\n• Mata Pelajaran: {$mapelList}\n• Paket: {$kaosOrBiasa}";
 
-        $pesanTeks = "Selamat {$sapaan} Bapak/Ibu {$namaOrtu}, terima kasih telah mendaftarkan ananda {$namaSiswa} di Bimbel Pelita Ilmu untuk program {$program}. Kami ingin mengonfirmasi pendaftaran dan jadwal belajar ananda {$panggilan} yang baru saja mendaftar pada {$tanggalDaftar}. Apakah benar ananda {$namaSiswa} mendaftar pada Bimbingan Belajar kami dengan rincian sebagai berikut :\n\n{$rincian}\n\nksmi akan verifikasi dan memroses pendaftaran ke proses selanjutnya.\nTerima Kasih!";
+        $pesanTeks = "Selamat {$sapaan} Bapak/Ibu {$namaOrtu}, terima kasih telah mendaftarkan ananda {$namaSiswa} di Bimbel Pelita Ilmu untuk program {$program}. Kami ingin mengonfirmasi pendaftaran dan jadwal belajar ananda {$panggilan} yang baru saja mendaftar pada {$tanggalDaftar}. Apakah benar ananda {$namaSiswa} mendaftar pada Bimbingan Belajar kami dengan rincian sebagai berikut :\n\n{$rincian}\n\nkami akan verifikasi dan memroses pendaftaran ke proses selanjutnya.\nTerima Kasih!";
 
         return "https://wa.me/{$phone}?text=" . rawurlencode($pesanTeks);
     }
