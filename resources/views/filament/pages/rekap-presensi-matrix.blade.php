@@ -388,6 +388,26 @@
             color: #9ca3af;
             font-size: 0.8125rem;
         }
+        @media (max-width: 640px) {
+            .rp-card {
+                padding: 0.875rem;
+            }
+            .rp-col-nama,
+            .rp-th-col-nama {
+                min-width: 120px;
+                max-width: 145px;
+                padding-left: 0.5rem !important;
+                font-size: 0.72rem;
+            }
+            .rp-pagination-container {
+                justify-content: center;
+                padding: 0.75rem;
+            }
+            .rp-pagination-nav {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
     </style>
 
     <div class="rp-container">

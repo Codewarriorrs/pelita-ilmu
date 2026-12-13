@@ -56,8 +56,8 @@ class RegistrationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama_lengkap' => ['required', 'string', 'min:3', 'max:100'],
-            'nama_panggilan' => ['required', 'string', 'min:2', 'max:50'],
+            'nama_lengkap' => ['required', 'string', 'min:3', 'max:100', 'not_regex:/[0-9]/'],
+            'nama_panggilan' => ['required', 'string', 'min:2', 'max:50', 'not_regex:/[0-9]/'],
             'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
             'asal_sekolah' => ['required', 'string', 'min:2', 'max:100'],
             'jenjang' => ['required', 'string', 'in:TK,SD,SMP,SMA'],
@@ -100,7 +100,7 @@ class RegistrationRequest extends FormRequest
             'mata_pelajaran' => ['nullable', 'array', 'max:10'],
             'mata_pelajaran.*' => ['string', 'max:80'],
             'alamat_rumah' => ['required', 'string', 'min:5', 'max:255'],
-            'nama_ortu' => ['required', 'string', 'min:3', 'max:100'],
+            'nama_ortu' => ['required', 'string', 'min:3', 'max:100', 'not_regex:/[0-9]/'],
             'no_telp_ortu' => ['required', 'string', 'regex:/^[0-9]{9,15}$/'],
             'no_telp_siswa' => ['nullable', 'string', 'regex:/^[0-9]{9,15}$/'],
             'paket_pendaftaran' => ['required', 'string', 'in:Hanya Pendaftaran,Dengan Kaos (+Rp70.000)'],
@@ -148,7 +148,9 @@ class RegistrationRequest extends FormRequest
     {
         return [
             'nama_lengkap.required' => 'Nama lengkap calon siswa wajib diisi.',
+            'nama_lengkap.not_regex' => 'Nama lengkap calon siswa tidak boleh mengandung angka.',
             'nama_panggilan.required' => 'Nama panggilan calon siswa wajib diisi.',
+            'nama_panggilan.not_regex' => 'Nama panggilan calon siswa tidak boleh mengandung angka.',
             'tanggal_lahir.required' => 'Tanggal lahir calon siswa wajib diisi.',
             'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
             'asal_sekolah.required' => 'Asal sekolah calon siswa wajib diisi.',
@@ -156,6 +158,7 @@ class RegistrationRequest extends FormRequest
             'minat_program.required' => 'Silakan pilih program bimbingan belajar.',
             'alamat_rumah.required' => 'Alamat rumah tempat tinggal wajib diisi.',
             'nama_ortu.required' => 'Nama orang tua / wali wajib diisi.',
+            'nama_ortu.not_regex' => 'Nama orang tua / wali tidak boleh mengandung angka.',
             'no_telp_ortu.required' => 'Nomor WhatsApp orang tua wajib diisi untuk konfirmasi pendaftaran.',
             'no_telp_ortu.regex' => 'Nomor WhatsApp orang tua harus berupa angka (9 - 15 digit).',
             'no_telp_siswa.regex' => 'Nomor telepon/WhatsApp siswa harus berupa angka (9 - 15 digit).',
