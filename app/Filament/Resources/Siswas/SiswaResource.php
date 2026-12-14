@@ -301,9 +301,6 @@ class SiswaResource extends Resource
                     ->relationship(
                         name: 'kelompok',
                         titleAttribute: 'nama_kelompok',
-                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isTentor()
-                            ? $query->where('tentor_id', auth()->id())
-                            : $query
                     )
                     ->searchable()
                     ->preload(),
@@ -383,18 +380,7 @@ class SiswaResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['kelompok.mapel', 'kelompok.tentor']);
-
-        /** @var \App\Models\User|null $user */
-        $user = auth()->user();
-
-        if ($user && $user->isTentor()) {
-            $query->whereHas('kelompok', function (Builder $q) use ($user) {
-                $q->where('tentor_id', $user->id);
-            });
-        }
-
-        return $query;
+        return parent::getEloquentQuery()->with(['kelompok.mapel']);
     }
 
     public static function getRelations(): array

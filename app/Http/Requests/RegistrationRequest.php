@@ -67,49 +67,51 @@ class RegistrationRequest extends FormRequest
             'minat_program' => [
                 'required',
                 'string',
-                'max:100',
-                Rule::in([
-                    'TK',
-                    'SD Kelas 1-5',
-                    'SD Kelas 6',
-                    'SD Kelas 6 TKA',
-                    'SMP 1 Mapel',
-                    'SMP 2 Mapel',
-                    'SMP 3 Mapel',
-                    'SMP 4 Mapel',
-                    'SMP 5 Mapel',
-                    'SMP 6 Mapel',
-                    'SMP TKA 1 Mapel',
-                    'SMP TKA 2 Mapel',
-                    'SMA 1 Mapel',
-                    'SMA 2 Mapel',
-                    'SMA 3 Mapel',
-                    'SMA 4 Mapel',
-                    'SMA 5 Mapel',
-                    'SMA 6 Mapel',
-                    'SMA UTBK 1',
-                    'SMA UTBK 2',
-                    'SMA UTBK 3',
-                    'SMA UTBK 4',
-                    'SMA UTBK+Reg 1',
-                    'SMA UTBK+Reg 2',
-                    'SMA UTBK+Reg 3',
-                    'SMA UTBK+Reg 4',
-                ]),
+                'max:150',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $allowed = [
+                        'TK',
+                        'SD Kelas 1-5',
+                        'SD Kelas 6',
+                        'SD Kelas 6 TKA',
+                        'SD Khusus TKA',
+                        'SMP 1 Mapel',
+                        'SMP 2 Mapel',
+                        'SMP 3 Mapel',
+                        'SMP 4 Mapel',
+                        'SMP 5 Mapel',
+                        'SMP 6 Mapel',
+                        'SMP TKA 1 Mapel',
+                        'SMP TKA 2 Mapel',
+                        'SMA 1 Mapel',
+                        'SMA 2 Mapel',
+                        'SMA 3 Mapel',
+                        'SMA 4 Mapel',
+                        'SMA 5 Mapel',
+                        'SMA 6 Mapel',
+                        'SMA TKA 1 Mapel',
+                        'SMA TKA 2 Mapel',
+                        'SMA Kelas 12 / UTBK',
+                    ];
+                    $val = (string) $value;
+                    if (! in_array($val, $allowed, true) && ! str_starts_with($val, 'SMA 12')) {
+                        $fail('Pilihan program belajar tidak valid.');
+                    }
+                },
             ],
-            'mata_pelajaran' => ['nullable', 'array', 'max:10'],
+            'mata_pelajaran' => ['nullable', 'array', 'max:15'],
             'mata_pelajaran.*' => ['string', 'max:80'],
             'alamat_rumah' => ['required', 'string', 'min:5', 'max:255'],
             'nama_ortu' => ['required', 'string', 'min:3', 'max:100', 'not_regex:/[0-9]/'],
             'no_telp_ortu' => ['required', 'string', 'regex:/^[0-9]{9,15}$/'],
             'no_telp_siswa' => ['nullable', 'string', 'regex:/^[0-9]{9,15}$/'],
-            'paket_pendaftaran' => ['required', 'string', 'in:Hanya Pendaftaran,Dengan Kaos (+Rp70.000)'],
+            'paket_pendaftaran' => ['required', 'string', 'in:Hanya Pendaftaran,Dengan Kaos (+Rp75.000),Dengan Kaos (+Rp70.000)'],
             'ukuran_kaos' => [
-                'prohibited_unless:paket_pendaftaran,Dengan Kaos (+Rp70.000)',
-                'required_if:paket_pendaftaran,Dengan Kaos (+Rp70.000)',
+                'prohibited_unless:paket_pendaftaran,Dengan Kaos (+Rp75.000),Dengan Kaos (+Rp70.000)',
+                'required_if:paket_pendaftaran,Dengan Kaos (+Rp75.000),Dengan Kaos (+Rp70.000)',
                 'nullable',
                 'string',
-                'in:S,M,L,XL,XXL',
+                'in:Kids XS,Kids S,Kids M,Kids L,Kids XL,Dewasa XS,Dewasa S,Dewasa M,Dewasa L,Dewasa XL,Dewasa 2XL,S,M,L,XL,XXL',
             ],
             'website_address' => ['nullable', 'max:0', 'prohibited'],
         ];
@@ -123,6 +125,17 @@ class RegistrationRequest extends FormRequest
         $validator->after(function ($validator) {
             $program = $this->input('minat_program', '');
             $mapels = $this->input('mata_pelajaran', []);
+
+            if (str_contains($program, 'SMA 12') || $program === 'SMA Kelas 12 / UTBK') {
+                $actualCount = is_array($mapels) ? count($mapels) : 0;
+                if ($actualCount < 1) {
+                    $validator->errors()->add(
+                        'mata_pelajaran',
+                        'Untuk Kelas 12 / Alumni, silakan pilih minimal 1 mata pelajaran Reguler atau UTBK.'
+                    );
+                }
+                return;
+            }
 
             if (preg_match('/(\d+)\s*Mapel/i', $program, $match) 
                 || preg_match('/UTBK\+Reg\s*(\d+)/i', $program, $match)

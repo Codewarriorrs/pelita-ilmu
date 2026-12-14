@@ -278,9 +278,9 @@ class PendaftaranResource extends Resource
                             || str_contains(strtoupper((string) $record->kelas), 'TK')
                             || str_contains(strtoupper((string) $record->kelas), 'PAUD');
 
-                        // Ekstrak angka kelas calon siswa, misal "Kelas 10 SMA" -> "10", "Kelas 7 SMP" -> "7"
-                        preg_match('/\b(10|11|12|[1-9]|TK)\b/i', (string) $record->kelas, $km);
-                        $targetKelas = $km[1] ?? null;
+                        // Ekstrak angka/level kelas calon siswa, misal "10 SMA" -> "10", "1 SD" -> "1", "TK A" -> "TK A"
+                        preg_match('/\b(10|11|12|[1-9]|TK\s*[AB]?|Alumni)\b/i', (string) $record->kelas, $km);
+                        $targetKelas = isset($km[1]) ? strtoupper(trim($km[1])) : null;
 
                         // Cari kelompok belajar: jika SMP/SMA dengan pilihan mapel spesifik
                         if (! $isTkOrSd && ! empty($mapels)) {
@@ -289,11 +289,12 @@ class PendaftaranResource extends Resource
 
                                 $query = \App\Models\Kelompok::query();
 
-                                // Filter tegas per kelas: Murid kelas 10 hanya melihat kelompok kelas 10
+                                // Filter tegas per tingkat kelas (PostgreSQL word-boundary agar kelas 1 tidak tembus 10/11/12)
                                 if ($targetKelas) {
                                     $query->where(function ($sub) use ($targetKelas) {
-                                        $sub->where('nama_kelompok', 'ILIKE', "%{$targetKelas}%")
-                                            ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', 'ILIKE', "%{$targetKelas}%"));
+                                        $sub->where('tingkat_kelas', $targetKelas)
+                                            ->orWhere('nama_kelompok', '~*', "\\m{$targetKelas}\\M")
+                                            ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', '~*', "\\m{$targetKelas}\\M"));
                                     });
                                 }
 
@@ -346,16 +347,15 @@ class PendaftaranResource extends Resource
                                 }
 
                                 $options = $query
-                                    ->with(['mapel', 'tentor'])
+                                    ->with(['mapel'])
                                     ->withCount('siswa')
                                     ->get()
                                     ->filter(fn ($k) => $k->siswa_count < 9)
                                     ->mapWithKeys(function ($k) {
                                         $sisa = 9 - $k->siswa_count;
                                         $mapelTitle = $k->mapel?->nama_mapel ?? '-';
-                                        $tentorName = $k->tentor?->name ?? 'Belum ada tentor';
                                         $jadwal = $k->jadwal_hari ? " ({$k->jadwal_hari})" : '';
-                                        return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa}) — Tentor: {$tentorName}"];
+                                        return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa})"];
                                     })
                                     ->all();
 
@@ -376,21 +376,21 @@ class PendaftaranResource extends Resource
                             $genQuery = \App\Models\Kelompok::query();
                             if ($targetKelas) {
                                 $genQuery->where(function ($sub) use ($targetKelas) {
-                                    $sub->where('nama_kelompok', 'ILIKE', "%{$targetKelas}%")
-                                        ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', 'ILIKE', "%{$targetKelas}%"));
+                                    $sub->where('tingkat_kelas', $targetKelas)
+                                        ->orWhere('nama_kelompok', '~*', "\\m{$targetKelas}\\M")
+                                        ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', '~*', "\\m{$targetKelas}\\M"));
                                 });
                             }
 
-                            $options = $genQuery->with(['mapel', 'tentor'])
+                            $options = $genQuery->with(['mapel'])
                                 ->withCount('siswa')
                                 ->get()
                                 ->filter(fn ($k) => $k->siswa_count < 9)
                                 ->mapWithKeys(function ($k) {
                                     $sisa = 9 - $k->siswa_count;
                                     $mapelTitle = $k->mapel?->nama_mapel ?? 'Semua Mapel';
-                                    $tentorName = $k->tentor?->name ?? 'Belum ada tentor';
                                     $jadwal = $k->jadwal_hari ? " ({$k->jadwal_hari})" : '';
-                                    return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa}) — Tentor: {$tentorName}"];
+                                    return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa})"];
                                 })
                                 ->all();
 
@@ -407,7 +407,7 @@ class PendaftaranResource extends Resource
                         $invNo = 'REG-' . str_pad((string) $record->id, 5, '0', STR_PAD_LEFT);
                         $hasKaos = !empty($record->ukuran_kaos) || str_contains((string) $record->paket_pendaftaran, 'Dengan Kaos');
                         $biayaDaftar = $hasKaos ? 0 : 35000;
-                        $biayaKaos = $hasKaos ? 70000 : 0;
+                        $biayaKaos = $hasKaos ? 75000 : 0;
                         $totalBiayaAwal = $biayaDaftar + $biayaKaos;
                         $biayaDaftarFmt = 'Rp ' . number_format($biayaDaftar, 0, ',', '.');
                         $biayaKaosFmt = 'Rp ' . number_format($biayaKaos, 0, ',', '.');
@@ -552,10 +552,40 @@ class PendaftaranResource extends Resource
 
     public static function resolveDefaultSpp(Pendaftaran $record): int
     {
+        if (str_contains((string) $record->program_belajar, 'SMA Kelas 12')) {
+            $mapels = is_array($record->pilihan_mapel) ? $record->pilihan_mapel : [];
+            $utbkCount = 0;
+            $regCount = 0;
+            foreach ($mapels as $m) {
+                if (str_starts_with((string) $m, 'UTBK:')) {
+                    $utbkCount++;
+                } else {
+                    $regCount++;
+                }
+            }
+            $regHarga = [1 => 130000, 2 => 220000, 3 => 290000, 4 => 350000, 5 => 400000, 6 => 450000];
+            $utbkStandalone = [1 => 130000, 2 => 230000, 3 => 320000, 4 => 410000, 5 => 490000, 6 => 570000, 7 => 640000];
+            $utbkHemat = [1 => 120000, 2 => 200000, 3 => 280000, 4 => 340000, 5 => 400000, 6 => 450000, 7 => 500000];
+
+            $regTotal = $regCount > 0 ? ($regHarga[min($regCount, 6)] ?? 450000) : 0;
+            $utbkTotal = 0;
+            if ($utbkCount > 0) {
+                $utbkTotal = $regCount > 0
+                    ? ($utbkHemat[min($utbkCount, 7)] ?? 500000)
+                    : ($utbkStandalone[min($utbkCount, 7)] ?? 640000);
+            }
+
+            $total = $regTotal + $utbkTotal;
+            if ($total > 0) {
+                return strtoupper(trim((string) $record->kategori_kelas)) === 'PRIVAT' ? $total + 140000 : $total;
+            }
+        }
+
         $basePrices = [
             'TK' => 195000,
             'SD Kelas 1-5' => 195000,
             'SD Kelas 6' => 250000,
+            'SD Khusus TKA' => 160000,
             'SD Kelas 6 TKA' => 210000,
             'SMP 1 Mapel' => 110000,
             'SMP 2 Mapel' => 180000,
@@ -567,18 +597,20 @@ class PendaftaranResource extends Resource
             'SMP TKA 2 Mapel' => 210000,
             'SMA 1 Mapel' => 130000,
             'SMA 2 Mapel' => 220000,
-            'SMA 3 Mapel' => 300000,
+            'SMA 3 Mapel' => 290000,
             'SMA 4 Mapel' => 350000,
             'SMA 5 Mapel' => 400000,
             'SMA 6 Mapel' => 450000,
-            'SMA UTBK 1' => 175000,
-            'SMA UTBK 2' => 290000,
-            'SMA UTBK 3' => 390000,
-            'SMA UTBK 4' => 470000,
-            'SMA UTBK+Reg 1' => 210000,
-            'SMA UTBK+Reg 2' => 340000,
-            'SMA UTBK+Reg 3' => 450000,
-            'SMA UTBK+Reg 4' => 540000,
+            'SMA TKA 1 Mapel' => 150000,
+            'SMA TKA 2 Mapel' => 250000,
+            'SMA UTBK 1' => 130000,
+            'SMA UTBK 2' => 230000,
+            'SMA UTBK 3' => 320000,
+            'SMA UTBK 4' => 410000,
+            'SMA UTBK+Reg 1' => 250000,
+            'SMA UTBK+Reg 2' => 330000,
+            'SMA UTBK+Reg 3' => 410000,
+            'SMA UTBK+Reg 4' => 470000,
         ];
 
         $program = trim((string) $record->program_belajar);

@@ -48,9 +48,6 @@ class JadwalKelompokResource extends Resource
                     ->relationship(
                         name: 'kelompok',
                         titleAttribute: 'nama_kelompok',
-                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isTentor()
-                            ? $query->where('tentor_id', auth()->id())
-                            : $query
                     )
                     ->live()
                     ->afterStateUpdated(function ($state, Set $set) {
@@ -62,22 +59,18 @@ class JadwalKelompokResource extends Resource
                             }
                         }
                     })
-                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
-                        $user = auth()->user();
-                        if ($user && $user->isTentor()) {
-                            $ownsKelompok = \App\Models\Kelompok::query()
-                                ->where('id', $value)
-                                ->where('tentor_id', $user->id)
-                                ->exists();
-
-                            if (! $ownsKelompok) {
-                                $fail('Anda hanya dapat membuat jadwal untuk kelompok yang Anda ampu.');
-                            }
-                        }
-                    })
                     ->searchable()
                     ->preload()
                     ->required(),
+
+                Select::make('tentor_id')
+                    ->label('Tentor Pengajar')
+                    ->options(fn () => \App\Models\User::query()->whereIn('role', ['TENTOR', 'ADMIN'])->orderBy('name')->pluck('name', 'id')->all())
+                    ->default(fn () => auth()->user()?->isTentor() ? auth()->id() : null)
+                    ->searchable()
+                    ->preload()
+                    ->placeholder('-- Pilih Tentor Pengajar --')
+                    ->helperText('Catat tentor yang mengajar pada sesi pertemuan ini.'),
 
                 DatePicker::make('tanggal_sesi')
                     ->label('Tanggal Pertemuan')
@@ -235,7 +228,7 @@ class JadwalKelompokResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['kelompok']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['kelompok', 'tentor', 'creator', 'updater']))
             ->defaultSort('tanggal_sesi', 'desc')
             ->defaultPaginationPageOption(10)
             ->emptyStateHeading('Belum Ada Sesi Pertemuan')
@@ -250,6 +243,11 @@ class JadwalKelompokResource extends Resource
                     ->label('Kelompok Belajar')
                     ->searchable()
                     ->sortable(),
+
+                TextColumn::make('tentor.name')
+                    ->label('Tentor')
+                    ->placeholder('-')
+                    ->searchable(),
 
                 TextColumn::make('ruang_kelas')
                     ->label('Ruangan')
@@ -281,23 +279,45 @@ class JadwalKelompokResource extends Resource
                     ->label('Materi')
                     ->limit(25)
                     ->placeholder('Belum diisi'),
+
+                TextColumn::make('creator.name')
+                    ->label('Dibuat Oleh')
+                    ->placeholder('-')
+                    ->description(fn (JadwalKelompok $record): ?string => $record->updater && $record->updated_by !== $record->created_by ? "Diubah: {$record->updater->name}" : null)
+                    ->toggleable(),
             ])
             ->filters([
-                //
+                \Filament\Tables\Filters\SelectFilter::make('kelompok_id')
+                    ->label('Kelompok Belajar')
+                    ->relationship('kelompok', 'nama_kelompok')
+                    ->searchable()
+                    ->preload(),
+                \Filament\Tables\Filters\SelectFilter::make('tentor_id')
+                    ->label('Tentor Pengajar')
+                    ->relationship('tentor', 'name')
+                    ->searchable()
+                    ->preload(),
+                \Filament\Tables\Filters\SelectFilter::make('status_sesi')
+                    ->label('Status Sesi')
+                    ->options([
+                        'TERJADWAL' => 'Terjadwal',
+                        'SELESAI' => 'Selesai',
+                        'BATAL' => 'Batal',
+                    ]),
             ])
             ->actions([
-                // Action interaktif: Pop-up Modal Presensi Siswa (Terkunci jika belum jam dan harinya)
+                // Action interaktif: Pop-up Modal Presensi Siswa (Admin bebas, Tentor +30m toleransi)
                 Action::make('presensi')
                     ->iconButton()
                     ->icon('heroicon-o-clipboard-document-check')
-                    ->color(fn (JadwalKelompok $record): string => $record->canDoPresensi() ? 'success' : 'gray')
-                    ->tooltip(fn (JadwalKelompok $record): string => $record->getPresensiStatusText())
-                    ->disabled(fn (JadwalKelompok $record): bool => ! $record->canDoPresensi())
+                    ->color(fn (JadwalKelompok $record): string => $record->canDoPresensi(auth()->user()) ? 'success' : 'gray')
+                    ->tooltip(fn (JadwalKelompok $record): string => $record->getPresensiStatusText(auth()->user()))
+                    ->disabled(fn (JadwalKelompok $record): bool => ! $record->canDoPresensi(auth()->user()))
                     ->before(function (Action $action, JadwalKelompok $record): void {
-                        if (! $record->canDoPresensi()) {
+                        if (! $record->canDoPresensi(auth()->user())) {
                             Notification::make()
                                 ->title('Presensi Tidak Tersedia')
-                                ->body($record->getPresensiStatusText())
+                                ->body($record->getPresensiStatusText(auth()->user()))
                                 ->danger()
                                 ->send();
                             $action->halt();
@@ -305,14 +325,8 @@ class JadwalKelompokResource extends Resource
                     })
                     ->visible(function (JadwalKelompok $record): bool {
                         $user = auth()->user();
-                        if (! $user) {
-                            return false;
-                        }
-                        if ($user->isAdmin()) {
-                            return true;
-                        }
 
-                        return $user->isTentor() && $record->kelompok?->tentor_id === $user->id;
+                        return (bool) ($user && ($user->isAdmin() || $user->isTentor()));
                     })
                     ->modalHeading(fn (JadwalKelompok $record) => 'Presensi Sesi: ' . ($record->kelompok?->nama_kelompok ?? '-'))
                     ->modalDescription('Tentukan status kehadiran untuk setiap siswa di kelompok ini.')
@@ -361,7 +375,7 @@ class JadwalKelompokResource extends Resource
                     ->action(function (array $data, JadwalKelompok $record): void {
                         $user = auth()->user();
                         abort_unless(
-                            $user && ($user->isAdmin() || ($user->isTentor() && $record->kelompok?->tentor_id === $user->id)),
+                            $user && ($user->isAdmin() || $user->isTentor()),
                             403
                         );
 
@@ -380,11 +394,17 @@ class JadwalKelompokResource extends Resource
                                 ],
                                 [
                                     'status_kehadiran' => $item['status'],
+                                    'dicatat_oleh'     => $user->id,
                                 ]
                             );
                         }
 
                         $record->update(['status_sesi' => 'SELESAI']);
+                        \App\Models\ActivityLog::record(
+                            'Catat Presensi',
+                            "Merekap presensi {$record->kelompok?->nama_kelompok} tanggal " . ($record->tanggal_sesi?->format('d/m/Y') ?? '-'),
+                            $record
+                        );
 
                         Notification::make()
                             ->title('Presensi berhasil disimpan')
@@ -411,18 +431,7 @@ class JadwalKelompokResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
-
-        /** @var \App\Models\User|null $user */
-        $user = auth()->user();
-
-        if ($user && $user->isTentor()) {
-            $query->whereHas('kelompok', function (Builder $q) use ($user) {
-                $q->where('tentor_id', $user->id);
-            });
-        }
-
-        return $query;
+        return parent::getEloquentQuery();
     }
 
     public static function getPages(): array

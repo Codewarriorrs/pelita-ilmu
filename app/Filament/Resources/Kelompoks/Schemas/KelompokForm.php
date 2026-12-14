@@ -26,9 +26,6 @@ class KelompokForm
                             ->required(),
                     ])
                     ->required(),
-                Select::make('tentor_id')
-                    ->relationship('tentor', 'name')
-                    ->required(),
                 TextInput::make('jadwal_hari'),
                 TimePicker::make('jam_mulai'),
                 TimePicker::make('jam_selesai'),

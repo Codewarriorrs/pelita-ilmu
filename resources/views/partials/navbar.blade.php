@@ -18,6 +18,10 @@
         <div class="hidden lg:flex lg:items-center lg:gap-6 font-subtitle text-sm">
             <a href="{{ route('home') }}" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Beranda</a>
             <a href="{{ route('home') }}#program" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Program</a>
+            <a href="{{ route('jadwal.hari-ini') }}" data-new-badge="nav_jadwal_hari_ini" class="relative px-3 py-2 text-void hover:text-primary font-bold transition-colors">
+                Jadwal Hari Ini
+                <span class="pelita-new-badge absolute -top-1.5 -right-2 bg-[#009688] text-[#FFE500] text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full border border-black leading-none shadow-sm">NEW</span>
+            </a>
             <a href="{{ route('pendaftaran') }}" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Pendaftaran</a>
             <a href="{{ route('home') }}#kontak" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Kontak</a>
 

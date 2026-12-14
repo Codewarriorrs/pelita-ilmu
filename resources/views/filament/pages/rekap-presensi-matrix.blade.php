@@ -460,7 +460,7 @@
                 <div class="rp-form-group" x-data="{
                     open: false,
                     search: '',
-                    selectedId: @entangle('kelompokId'),
+                    selectedId: @entangle('kelompokId').live,
                     options: {{ collect($data['allKelompoks'])->map(fn ($k) => ['id' => $k->id, 'name' => $k->nama_kelompok])->toJson() }},
                     get selectedName() {
                         if (!this.selectedId) return 'Semua Kelompok';
@@ -481,11 +481,11 @@
                     </button>
                     <div x-show="open" x-cloak style="position: absolute; top: 100%; left: 0; right: 0; z-index: 50; margin-top: 4px; background: #ffffff; border: 1px solid #d1d5db; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); max-height: 240px; overflow-y: auto; padding: 4px;">
                         <input type="text" x-model="search" placeholder="Cari nama kelompok..." style="width: 100%; padding: 6px 10px; font-size: 0.775rem; border: 1px solid #e5e7eb; border-radius: 0.375rem; margin-bottom: 4px; outline: none;" @click.stop />
-                        <div @click="selectedId = null; open = false;" style="padding: 6px 10px; font-size: 0.775rem; cursor: pointer; border-radius: 0.25rem;" :style="!selectedId ? 'background: #f0fdfa; font-weight: 600; color: #0f766e;' : 'color: #374151;'">
+                        <div @click="selectedId = null; $wire.set('kelompokId', null); open = false;" style="padding: 6px 10px; font-size: 0.775rem; cursor: pointer; border-radius: 0.25rem;" :style="!selectedId ? 'background: #f0fdfa; font-weight: 600; color: #0f766e;' : 'color: #374151;'">
                             Semua Kelompok
                         </div>
                         <template x-for="opt in filteredOptions" :key="opt.id">
-                            <div @click="selectedId = opt.id; open = false;" style="padding: 6px 10px; font-size: 0.775rem; cursor: pointer; border-radius: 0.25rem;" :style="selectedId == opt.id ? 'background: #f0fdfa; font-weight: 600; color: #0f766e;' : 'color: #374151;'" x-text="opt.name">
+                            <div @click="selectedId = opt.id; $wire.set('kelompokId', opt.id); open = false;" style="padding: 6px 10px; font-size: 0.775rem; cursor: pointer; border-radius: 0.25rem;" :style="selectedId == opt.id ? 'background: #f0fdfa; font-weight: 600; color: #0f766e;' : 'color: #374151;'" x-text="opt.name">
                             </div>
                         </template>
                     </div>
@@ -502,7 +502,7 @@
 
                 <div class="rp-form-group">
                     <label>Tahun</label>
-                    <input type="number" wire:model.live="tahun" min="2020" max="2035" class="rp-input" />
+                    <input type="number" wire:model.live.debounce.400ms="tahun" min="2020" max="2035" class="rp-input" />
                 </div>
             </div>
         </div>

@@ -291,13 +291,13 @@
                                 <p class="font-body text-xs text-void/80 leading-relaxed">Semua Mapel Pokok (Tematik, MTK, IPA, B. Indo, B. Ing)</p>
                             </div>
                             <ul class="space-y-2 font-body text-xs text-void/85">
-                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> 3x Seminggu @90 menit</li>
-                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Bimbingan PR Sekolah</li>
-                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Persiapan PTS / PAS / TKA</li>
+                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Reguler + TKA: 4x/minggu @90 menit</li>
+                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Khusus TKA: 2x/minggu (Rp 160.000/bln)</li>
+                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Bimbingan PR &amp; Persiapan US</li>
                             </ul>
                         </div>
                         <div class="pt-6">
-                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Mulai Rp 195.000 <span class="text-xs font-normal font-body text-slate-600">/bln</span></p>
+                            <p class="font-headline text-2xl font-extrabold text-void mb-3">Mulai Rp 160.000 <span class="text-xs font-normal font-body text-slate-600">/bln</span></p>
                             <a href="{{ route('pendaftaran', ['jenjang' => 'SD']) }}" class="w-full inline-flex items-center justify-center py-3 bg-highlight hover:bg-yellow-400 text-void font-headline font-extrabold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all">PILIH PAKET SD ➔</a>
                         </div>
                     </div>
@@ -351,8 +351,8 @@
                                 <p class="font-body text-xs text-void/80 leading-relaxed">MTK Wajib, MTK Lanjut, Fisika, Kimia, Biologi, Ekonomi, Sosiologi, B. Indo, B. Ing, UTBK</p>
                             </div>
                             <ul class="space-y-2 font-body text-xs text-void/85">
-                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Reguler, TKA & Intensif UTBK / SNBT</li>
-                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Bimbingan Tugas & Persiapan Ujian Sekolah</li>
+                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> 3 Mapel Rp 290rb · 4 Mapel Rp 350rb · 5 Mapel Rp 400rb</li>
+                                <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Program UTBK Mulai Rp 130.000 (+ Diskon Paket Hemat)</li>
                                 <li class="flex items-center gap-2"><span class="text-primary font-bold">✓</span> Tentor S1/S2 Berpengalaman & Soal Terupdate</li>
                             </ul>
                         </div>

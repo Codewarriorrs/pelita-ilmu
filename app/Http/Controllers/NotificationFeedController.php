@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JadwalKelompok;
+use App\Models\PasswordResetRequest;
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Siswa;
@@ -46,15 +47,32 @@ class NotificationFeedController extends Controller
                     'icon' => 'user-plus',
                 ];
             }
+
+            $pwRequests = PasswordResetRequest::with('user')
+                ->where('status', 'PENDING')
+                ->latest('id')
+                ->limit(5)
+                ->get();
+
+            foreach ($pwRequests as $pwReq) {
+                $notifications[] = [
+                    'id' => 'pw_req_' . $pwReq->id,
+                    'type' => 'password_request',
+                    'title' => 'Pengajuan Ubah Password',
+                    'message' => ($pwReq->user?->name ?? $pwReq->email) . ' mengajukan perubahan password.',
+                    'time' => $pwReq->created_at ? $pwReq->created_at->diffForHumans() : 'Baru saja',
+                    'created_at' => $pwReq->created_at ? $pwReq->created_at->toIso8601String() : $now->toIso8601String(),
+                    'url' => url('/behindpelita/users'),
+                    'color' => '#009688',
+                    'icon' => 'key',
+                ];
+            }
         }
 
         // 2. Sesi Sedang Berlangsung Hari Ini
-        $activeSessions = JadwalKelompok::with(['kelompok.tentor', 'kelompok.mapel'])
+        $activeSessions = JadwalKelompok::with(['kelompok.mapel', 'tentor'])
             ->whereDate('tanggal_sesi', $today)
             ->where('status_sesi', '!=', 'BATAL')
-            ->when($isTentor, function ($q) use ($user) {
-                $q->whereHas('kelompok', fn ($kq) => $kq->where('tentor_id', $user->id));
-            })
             ->get();
 
         foreach ($activeSessions as $sesi) {

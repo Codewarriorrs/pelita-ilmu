@@ -244,14 +244,7 @@ class RekapPresensiMatrix extends Page
     {
         [$bulan, $tahun] = $this->getSafePeriod();
 
-        /** @var \App\Models\User|null $user */
-        $user = auth()->user();
-        $isTentor = $user && $user->isTentor();
-
-        $allKelompoksQuery = Kelompok::query()->with(['mapel', 'tentor']);
-        if ($isTentor) {
-            $allKelompoksQuery->where('tentor_id', $user->id);
-        }
+        $allKelompoksQuery = Kelompok::query()->with(['mapel']);
         if ($this->jenjang && $this->jenjang !== 'ALL') {
             $this->filterKelompokByJenjang($allKelompoksQuery, $this->jenjang);
         }
@@ -264,14 +257,8 @@ class RekapPresensiMatrix extends Page
         $startDate = Carbon::createFromDate($tahun, $bulan, 1)->startOfMonth()->toDateString();
         $endDate = Carbon::createFromDate($tahun, $bulan, 1)->endOfMonth()->toDateString();
 
-        $jadwalQuery = JadwalKelompok::with(['kelompok.mapel', 'kelompok.tentor'])
+        $jadwalQuery = JadwalKelompok::with(['kelompok.mapel', 'tentor'])
             ->whereBetween('tanggal_sesi', [$startDate, $endDate]);
-
-        if ($isTentor) {
-            $jadwalQuery->whereHas('kelompok', function ($q) use ($user) {
-                $q->where('tentor_id', $user->id);
-            });
-        }
 
         if ($this->kelompokId) {
             $jadwalQuery->where('kelompok_id', $this->kelompokId);
@@ -305,12 +292,6 @@ class RekapPresensiMatrix extends Page
         }
 
         $siswaQuery = Siswa::query()->with('kelompok');
-
-        if ($isTentor) {
-            $siswaQuery->whereHas('kelompok', function ($q) use ($user) {
-                $q->where('tentor_id', $user->id);
-            });
-        }
 
         if ($this->jenjang && $this->jenjang !== 'ALL') {
             $this->filterSiswaByJenjang($siswaQuery, $this->jenjang);

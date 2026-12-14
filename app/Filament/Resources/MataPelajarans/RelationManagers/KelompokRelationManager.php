@@ -33,13 +33,6 @@ class KelompokRelationManager extends RelationManager
                     ->maxLength(255)
                     ->placeholder('Contoh: KELAS 10 FISIKA 1'),
 
-                Select::make('tentor_id')
-                    ->label('Tentor Pengampu')
-                    ->options(User::where('role', 'TENTOR')->pluck('name', 'id'))
-                    ->searchable()
-                    ->preload()
-                    ->required(),
-
                 Select::make('jadwal_hari')
                     ->label('Hari Belajar')
                     ->options([
