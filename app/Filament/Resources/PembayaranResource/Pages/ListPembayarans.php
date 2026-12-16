@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PembayaranResource\Pages;
 
 use App\Filament\Resources\PembayaranResource;
 use App\Filament\Resources\PembayaranResource\Widgets\PembayaranOverviewWidget;
+use App\Filament\Widgets\PettyCashWidget;
 use Filament\Actions\CreateAction;
 use Filament\Pages\Concerns\ExposesTableToWidgets;
 use Filament\Resources\Pages\ListRecords;
@@ -155,6 +156,7 @@ class ListPembayarans extends ListRecords
     {
         return [
             PembayaranOverviewWidget::class,
+            PettyCashWidget::class,
         ];
     }
 }

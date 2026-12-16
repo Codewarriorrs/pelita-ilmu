@@ -52,20 +52,12 @@ class StatsOverviewWidget extends BaseWidget
                 return 0;
             }
 
-            $startOfMonth = Carbon::createFromDate($tahunSekarang, $bulanSekarang, 1)->startOfMonth()->toDateString();
-            $endOfMonth = Carbon::createFromDate($tahunSekarang, $bulanSekarang, 1)->endOfMonth()->toDateTimeString();
+            $startOfMonth = Carbon::createFromDate($tahunSekarang, $bulanSekarang, 1)->startOfMonth();
+            $endOfMonth = Carbon::createFromDate($tahunSekarang, $bulanSekarang, 1)->endOfMonth();
 
             return Siswa::query()
                 ->where('status_siswa', 'AKTIF')
-                ->where(function (Builder $query) use ($endOfMonth, $startOfMonth) {
-                    $query->where(function (Builder $q) use ($endOfMonth): void {
-                        $q->whereNull('tanggal_daftar')
-                            ->orWhere('tanggal_daftar', '<=', $endOfMonth);
-                    })->where(function (Builder $q) use ($startOfMonth): void {
-                        $q->whereNull('tanggal_keluar')
-                            ->orWhere('tanggal_keluar', '>=', $startOfMonth);
-                    });
-                })
+                ->aktifDiPeriode($startOfMonth, $endOfMonth)
                 ->whereDoesntHave('pembayarans', function (Builder $query) use ($bulanSekarang, $tahunSekarang) {
                     $query->where('status_bayar', 'LUNAS')
                         ->where('untuk_bulan', $bulanSekarang)

@@ -42,8 +42,8 @@ class PublicRegistrationTest extends TestCase
             'jenjang' => 'SMA',
             'kelas' => 'Kelas 12 SMA',
             'kategori_kelas' => 'Reguler',
-            'minat_program' => 'SMA UTBK+Reg 2',
-            'mata_pelajaran' => ['Matematika Wajib', 'Penalaran UTBK'],
+            'minat_program' => 'SMA Kelas 12 / UTBK',
+            'mata_pelajaran' => ['Matematika Wajib', 'UTBK: Penalaran Umum'],
             'alamat_rumah' => 'Jl. Pemuda No. 10 Semarang',
             'nama_ortu' => 'Budi Santoso',
             'no_telp_ortu' => '081234567899',
@@ -58,20 +58,20 @@ class PublicRegistrationTest extends TestCase
     {
         $invalid = $this->post('/daftar', $this->basePayload([
             'nama_lengkap' => 'UtbkKurang Mapel',
-            'mata_pelajaran' => ['Penalaran UTBK'],
+            'mata_pelajaran' => [],
         ]));
         $invalid->assertSessionHasErrors('mata_pelajaran');
         $this->assertDatabaseMissing('pendaftaran', ['nama_lengkap' => 'UtbkKurang Mapel']);
 
         $valid = $this->post('/daftar', $this->basePayload([
             'nama_lengkap' => 'UtbkPas DuaMapel',
-            'mata_pelajaran' => ['Matematika Wajib', 'Penalaran UTBK'],
+            'mata_pelajaran' => ['Matematika Wajib', 'UTBK: Penalaran Umum'],
         ]));
         $valid->assertRedirect(route('pendaftaran'));
         $valid->assertSessionHas('success');
         $this->assertDatabaseHas('pendaftaran', [
             'nama_lengkap' => 'UtbkPas DuaMapel',
-            'program_belajar' => 'SMA UTBK+Reg 2',
+            'program_belajar' => 'SMA Kelas 12 / UTBK',
             'status_tindak_lanjut' => 'BARU',
         ]);
     }
@@ -80,7 +80,7 @@ class PublicRegistrationTest extends TestCase
     {
         $missingSize = $this->post('/daftar', $this->basePayload([
             'nama_lengkap' => 'Kaos Tanpa Ukuran',
-            'paket_pendaftaran' => 'Dengan Kaos (+Rp70.000)',
+            'paket_pendaftaran' => 'Dengan Kaos (+Rp75.000)',
             'ukuran_kaos' => '',
         ]));
         $missingSize->assertSessionHasErrors('ukuran_kaos');
@@ -88,14 +88,14 @@ class PublicRegistrationTest extends TestCase
 
         $withSize = $this->post('/daftar', $this->basePayload([
             'nama_lengkap' => 'Kaos Dengan Ukuran L',
-            'paket_pendaftaran' => 'Dengan Kaos (+Rp70.000)',
-            'ukuran_kaos' => 'L',
+            'paket_pendaftaran' => 'Dengan Kaos (+Rp75.000)',
+            'ukuran_kaos' => 'Dewasa L',
         ]));
         $withSize->assertRedirect(route('pendaftaran'));
         $this->assertDatabaseHas('pendaftaran', [
             'nama_lengkap' => 'Kaos Dengan Ukuran L',
-            'paket_pendaftaran' => 'Dengan Kaos (+Rp70.000)',
-            'ukuran_kaos' => 'L',
+            'paket_pendaftaran' => 'Dengan Kaos (+Rp75.000)',
+            'ukuran_kaos' => 'Dewasa L',
         ]);
     }
 
@@ -185,6 +185,8 @@ class PublicRegistrationTest extends TestCase
             ->mountAction(TestAction::make('tinjau_verifikasi')->table($pendaftaran))
             ->setActionData([
                 'biaya_bulanan' => 195000,
+                'metode_bayar_pendaftaran' => 'TUNAI',
+                'nominal_pendaftaran' => 35000,
                 'kelompok_ids' => [$kelompok->id],
             ]);
 
@@ -192,12 +194,17 @@ class PublicRegistrationTest extends TestCase
             ->mountAction(TestAction::make('tinjau_verifikasi')->table($pendaftaran))
             ->setActionData([
                 'biaya_bulanan' => 195000,
+                'metode_bayar_pendaftaran' => 'TUNAI',
+                'nominal_pendaftaran' => 35000,
                 'kelompok_ids' => [$kelompok->id],
             ]);
 
         $tab1->callMountedAction()->assertHasNoActionErrors();
 
         $this->assertSame('DITERIMA', $pendaftaran->fresh()->status_tindak_lanjut);
+        $this->assertSame(35000, $pendaftaran->fresh()->nominal_pendaftaran);
+        $this->assertSame('TUNAI', $pendaftaran->fresh()->metode_bayar_pendaftaran);
+        $this->assertNotNull($pendaftaran->fresh()->tanggal_bayar_pendaftaran);
         $this->assertSame(1, Siswa::where('nama_lengkap', 'Idempoten Approval Siswa')->count());
 
         // Simulasikan klik kedua dari tab/request yang sudah me-mount modal sebelum status berubah

@@ -297,19 +297,7 @@ class PembayaranResource extends Resource
 
                 if ($period['is_single_month']) {
                     // Mode Siswa (Monitoring Tagihan 1 Bulan Spesifik)
-                    if ($akhirPeriode !== null) {
-                        $query->where(function (Builder $q) use ($akhirPeriode): void {
-                            $q->whereNull('tanggal_daftar')
-                                ->orWhere('tanggal_daftar', '<=', $akhirPeriode->toDateTimeString());
-                        });
-                    }
-
-                    if ($awalPeriode !== null) {
-                        $query->where(function (Builder $q) use ($awalPeriode): void {
-                            $q->whereNull('tanggal_keluar')
-                                ->orWhere('tanggal_keluar', '>=', $awalPeriode->toDateString());
-                        });
-                    }
+                    $query->aktifDiPeriode($awalPeriode, $akhirPeriode);
 
                     $applyPeriodToPayment = function (BuilderContract $q) use ($bulan, $tahun): void {
                         $q->where('untuk_bulan', $bulan)->where('untuk_tahun', $tahun);

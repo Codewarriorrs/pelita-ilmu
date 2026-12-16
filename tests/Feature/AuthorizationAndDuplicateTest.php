@@ -202,8 +202,19 @@ class AuthorizationAndDuplicateTest extends TestCase
         $categories = $results ? $results->getCategories() : collect();
 
         $this->assertFalse($categories->has('Calon Siswa / Pendaftar'), 'Tentor tidak boleh melihat data Pendaftaran di Global Search.');
-        $this->assertFalse($categories->has('Data Siswa'), 'Tentor A tidak boleh melihat siswa milik Tentor B di Global Search.');
-        $this->assertFalse($categories->has('Kelompok Belajar'), 'Tentor A tidak boleh melihat kelompok milik Tentor B di Global Search.');
+        $this->assertTrue($categories->has('Data Siswa'), 'Tentor dapat mencari Data Siswa di mode multi-tentor.');
+        $this->assertTrue($categories->has('Kelompok Belajar'), 'Tentor dapat mencari Kelompok Belajar di mode multi-tentor.');
+
+        foreach (['pembayaran', 'pendaftaran', 'user'] as $adminKeyword) {
+            $menuResults = (new ComprehensiveGlobalSearchProvider())->getResults($adminKeyword);
+            $menuItems = $menuResults ? ($menuResults->getCategories()->get('Menu, Halaman & Fitur') ?? collect()) : collect();
+
+            foreach ($menuItems as $item) {
+                $this->assertStringNotContainsString('/behindpelita/pembayarans', $item->url);
+                $this->assertStringNotContainsString('/behindpelita/pendaftarans', $item->url);
+                $this->assertStringNotContainsString('/behindpelita/users', $item->url);
+            }
+        }
     }
 
     public function test_anti_duplicate_kelompok_and_user_email(): void

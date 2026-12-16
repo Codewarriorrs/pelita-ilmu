@@ -297,9 +297,19 @@ class RekapPresensiMatrix extends Page
             $this->filterSiswaByJenjang($siswaQuery, $this->jenjang);
         }
 
+        $allJadwalIds = $jadwals->pluck('id')->all();
+
         if ($this->kelompokId) {
-            $siswaQuery->whereHas('kelompok', function ($q) {
-                $q->where('kelompok.id', $this->kelompokId);
+            $siswaQuery->where(function (Builder $q) use ($allJadwalIds): void {
+                $q->whereHas('kelompok', function ($kq) {
+                    $kq->where('kelompok.id', $this->kelompokId);
+                });
+
+                if (! empty($allJadwalIds)) {
+                    $q->orWhereHas('detailPresensi', function ($dpq) use ($allJadwalIds): void {
+                        $dpq->whereIn('jadwal_id', $allJadwalIds);
+                    });
+                }
             });
         }
 
@@ -315,13 +325,10 @@ class RekapPresensiMatrix extends Page
             $siswaQuery->where('nama_lengkap', 'ILIKE', '%' . trim($this->searchSiswa) . '%');
         }
 
-        $siswaQuery->where(function (Builder $q) use ($endDate): void {
-            $q->whereNull('tanggal_daftar')
-                ->orWhere('tanggal_daftar', '<=', $endDate);
-        })->where(function (Builder $q) use ($startDate): void {
-            $q->whereNull('tanggal_keluar')
-                ->orWhere('tanggal_keluar', '>=', $startDate);
-        });
+        $siswaQuery->aktifDiPeriode(
+            Carbon::createFromDate($tahun, $bulan, 1)->startOfMonth(),
+            Carbon::createFromDate($tahun, $bulan, 1)->endOfMonth()
+        );
 
         $siswaQuery->orderBy('nama_lengkap', 'asc');
 
@@ -333,7 +340,6 @@ class RekapPresensiMatrix extends Page
             ? $siswas->getCollection()->pluck('id')->all()
             : $siswas->pluck('id')->all();
 
-        $allJadwalIds = $jadwals->pluck('id')->all();
         $presensis = [];
 
         if (! empty($allJadwalIds) && ! empty($visibleSiswaIds)) {

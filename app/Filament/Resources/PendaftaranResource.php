@@ -438,6 +438,25 @@ class PendaftaranResource extends Resource
                                 ->required()
                                 ->helperText('Nominal SPP bulanan yang akan tercatat pada tagihan siswa.'),
 
+                            Select::make('metode_bayar_pendaftaran')
+                                ->label('Metode Bayar Pendaftaran')
+                                ->options([
+                                    'TUNAI' => 'Tunai / Cash',
+                                    'TRANSFER' => 'Transfer Bank',
+                                    'QRIS' => 'QRIS',
+                                ])
+                                ->default('TUNAI')
+                                ->required(),
+
+                            TextInput::make('nominal_pendaftaran')
+                                ->label('Nominal Uang Pendaftaran')
+                                ->numeric()
+                                ->minValue(0)
+                                ->prefix('Rp')
+                                ->default($totalBiayaAwal)
+                                ->required()
+                                ->helperText('Default Rp 75.000 (paket kaos) atau Rp 35.000 (tanpa kaos).'),
+
                             ...$kelompokFields,
                         ];
                     })
@@ -514,7 +533,12 @@ class PendaftaranResource extends Resource
                                 $siswa->kelompok()->syncWithoutDetaching($selectedKelompokIds);
                             }
 
-                            $freshRecord->update(['status_tindak_lanjut' => 'DITERIMA']);
+                            $freshRecord->update([
+                                'status_tindak_lanjut' => 'DITERIMA',
+                                'nominal_pendaftaran' => (int) ($data['nominal_pendaftaran'] ?? 0),
+                                'metode_bayar_pendaftaran' => (string) ($data['metode_bayar_pendaftaran'] ?? 'TUNAI'),
+                                'tanggal_bayar_pendaftaran' => now(),
+                            ]);
 
                             return $siswa;
                         });
