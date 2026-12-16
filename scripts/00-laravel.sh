@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/00-laravel.sh
-# Runs automatically on container startup via richarvey/nginx-php-fpm RUN_SCRIPTS=1
+# Runs automatically on container startup via serversideup/php:8.3-fpm-nginx /etc/entrypoint.d/
 
 cd /var/www/html
 
@@ -34,6 +34,6 @@ php artisan migrate --force || echo "[deploy] Warning: migrate failed (database 
 
 # ── 4. Queue worker (background) ─────────────────────────────────────────────
 echo "[deploy] Starting queue worker in background..."
-php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --daemon &
+php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --daemon >/dev/null 2>&1 &
 
 echo "[deploy] Startup script completed. Nginx & PHP-FPM ready."

@@ -34,12 +34,12 @@ jobs:
             sudo git checkout $BRANCH
             sudo git reset --hard origin/$BRANCH
             
-            sudo composer install --no-dev --optimize-autoloader
-            sudo php artisan migrate --force
-            
+            sudo COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction
             sudo npm ci
             sudo npm run build
-            
+            sudo php artisan migrate --force
+            sudo php artisan filament:assets
+            sudo php artisan optimize:clear
             sudo php artisan optimize
             
             sudo chown -R www-data:www-data storage bootstrap/cache

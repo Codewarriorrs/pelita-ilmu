@@ -10,13 +10,21 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use ZipArchive;
 
 class RealDataImportSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! class_exists(ZipArchive::class)) {
+            $message = 'Ekstensi PHP ext-zip (ZipArchive) belum aktif. Aktifkan ext-zip sebelum menjalankan RealDataImportSeeder.';
+            if ($this->command) {
+                $this->command->error($message);
+                return;
+            }
+            throw new \RuntimeException($message);
+        }
+
         $pendataanLookup = $this->parsePendataanUlang();
         $csvStudents = $this->parseRekapPembayaranCsv();
         $groups = $this->parseKelompokSheet1();
@@ -28,10 +36,14 @@ class RealDataImportSeeder extends Seeder
         $adminId = User::where('role', 'ADMIN')->value('id') ?? User::value('id');
 
         DB::transaction(function () use ($pendataanLookup, $csvStudents, $groups, $adminId): void {
-            // 1. Hapus data simulasi lama agar bersih sesuai data Excel asli
-            DB::table('detail_presensi')->delete();
-            DB::table('pemetaan_kelompok')->delete();
-            DB::table('pembayaran')->where('untuk_bulan', 12)->where('untuk_tahun', 2026)->delete();
+            if (! empty($groups)) {
+                DB::table('detail_presensi')->delete();
+                DB::table('pemetaan_kelompok')->delete();
+            }
+
+            if (! empty($csvStudents)) {
+                DB::table('pembayaran')->where('untuk_bulan', 12)->where('untuk_tahun', 2026)->delete();
+            }
 
             // 2. Sinkronkan seluruh siswa dari Master Rekap Pembayaran + lengkapi Nama Lengkap dari Pendataan Ulang
             $siswaByUid = [];

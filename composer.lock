@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a449676d5b27402ec0ecbdf91fffdfe4",
+    "content-hash": "72f26a0f23013cebedc520cc34fcc514",
     "packages": [
         {
             "name": "althinect/filament-spatie-roles-permissions",
@@ -11361,7 +11361,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.2"
+        "php": "^8.3"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"
