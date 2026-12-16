@@ -9,6 +9,7 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.0
@@ -16,6 +17,9 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
+          timeout: 30s
+          command_timeout: 8m
+          script_stop: true
           script: |
             if [ "${{ github.ref }}" = "refs/heads/main" ]; then
               TARGET_DIR="/var/www/pelita-ilmu"
@@ -24,25 +28,38 @@ jobs:
               TARGET_DIR="/var/www/pelita-ilmu-dev"
               BRANCH="dev"
             fi
-            
+
             echo "=========================================="
-            echo "🚀 Deploying $BRANCH to $TARGET_DIR..."
+            echo "Deploying $BRANCH to $TARGET_DIR..."
             echo "=========================================="
-            
-            cd $TARGET_DIR
-            sudo git fetch origin $BRANCH
-            sudo git checkout $BRANCH
-            sudo git reset --hard origin/$BRANCH
-            
-            sudo COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction
-            sudo npm ci
-            sudo npm run build
-            sudo php artisan migrate --force
-            sudo php artisan filament:assets
-            sudo php artisan optimize:clear
-            sudo php artisan optimize
-            
-            sudo chown -R www-data:www-data storage bootstrap/cache
-            sudo chmod -R 775 storage bootstrap/cache
-            
-            echo "✅ Deployment to $TARGET_DIR completed successfully!"
+
+            export COMPOSER_ALLOW_SUPERUSER=1
+            cd "$TARGET_DIR"
+
+            echo ">>> [Step 1/7] Git fetch, checkout, reset..."
+            sudo -n git fetch origin "$BRANCH"
+            sudo -n git checkout "$BRANCH"
+            sudo -n git reset --hard "origin/$BRANCH"
+
+            echo ">>> [Step 2/7] Composer install (--no-dev --optimize-autoloader --no-interaction)..."
+            sudo -n composer install --no-dev --optimize-autoloader --no-interaction
+
+            echo ">>> [Step 3/7] Frontend npm ci & npm run build..."
+            sudo -n npm ci
+            sudo -n npm run build
+
+            echo ">>> [Step 4/7] Database migrations..."
+            sudo -n php artisan migrate --force
+
+            echo ">>> [Step 5/7] Filament assets..."
+            sudo -n php artisan filament:assets
+
+            echo ">>> [Step 6/7] Clear & rebuild caches..."
+            sudo -n php artisan optimize:clear
+            sudo -n php artisan optimize
+
+            echo ">>> [Step 7/7] Set storage & cache permissions..."
+            sudo -n chown -R www-data:www-data storage bootstrap/cache
+            sudo -n chmod -R 775 storage bootstrap/cache
+
+            echo "Deployment to $TARGET_DIR completed successfully!"
