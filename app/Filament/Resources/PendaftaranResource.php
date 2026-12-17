@@ -185,7 +185,7 @@ class PendaftaranResource extends Resource
 
                         $details = [];
                         if (!empty($record->kategori_kelas)) {
-                            $details[] = '<span class="text-gray-500 font-medium">Tipe:</span> ' . e($record->kategori_kelas);
+                            $details[] = e($record->kategori_kelas);
                         }
 
                         if (!empty($details)) {
@@ -214,7 +214,7 @@ class PendaftaranResource extends Resource
 
                         $details = [];
                         if (!empty($record->mapel_list)) {
-                            $details[] = '<span class="text-gray-500 font-medium">Mapel:</span> ' . e(implode(', ', $record->mapel_list));
+                            $details[] = e(implode(', ', $record->mapel_list));
                         }
 
                         if (!empty($record->minat_program) && preg_match('/(Dengan Kaos.*?)(?:\(|$)/i', $record->minat_program, $m)) {
@@ -259,7 +259,7 @@ class PendaftaranResource extends Resource
 
                         $tgl = $record->tanggal_masuk ? $record->tanggal_masuk->format('d M Y, H:i') : '-';
                         $html .= '<ul class="space-y-0.5 text-xs text-gray-600 list-disc list-inside">';
-                        $html .= '<li><span class="text-gray-500 font-medium">Masuk:</span> ' . e($tgl) . '</li>';
+                        $html .= '<li>' . e($tgl) . '</li>';
                         $html .= '</ul>';
 
                         $html .= '</div>';

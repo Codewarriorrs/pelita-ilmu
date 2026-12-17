@@ -295,6 +295,7 @@ class SiswaResource extends Resource
                     ->weight('bold'),
                 TextColumn::make('kelompok_list')
                     ->label('Kelompok Belajar')
+                    ->disabledClick()
                     ->toggleable()
                     ->state(function (Siswa $record): \Illuminate\Support\HtmlString {
                         $kelompoks = $record->kelompok;
@@ -309,9 +310,9 @@ class SiswaResource extends Resource
                         }
 
                         return new \Illuminate\Support\HtmlString("
-                            <div x-data=\"{ open: false }\" @click.stop style=\"position: relative; display: inline-block;\">
+                            <div x-data=\"{ open: false }\" @click.prevent.stop style=\"position: relative; display: inline-block;\">
                                 <button type=\"button\" 
-                                        @click.stop=\"open = !open\" 
+                                        @click.prevent.stop=\"open = !open\" 
                                         style=\"display: inline-flex; align-items: center; gap: 5px; padding: 0.2rem 0.6rem; font-size: 0.7rem; font-weight: 800; color: #ffffff; background-color: #0f766e; border: none; border-radius: 0.45rem; cursor: pointer; text-align: left; letter-spacing: 0.03em; box-shadow: 0 1px 2px rgba(15, 118, 110, 0.25);\">
                                     <span>{$count} KELOMPOK</span>
                                     <svg :class=\"{ 'rotate-180': open }\" style=\"width: 11px; height: 11px; transition: transform 0.15s ease;\" fill=\"none\" viewBox=\"0 0 24 24\" stroke=\"currentColor\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" d=\"M19 9l-7 7-7-7\" /></svg>
