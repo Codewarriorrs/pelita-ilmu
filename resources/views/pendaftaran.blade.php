@@ -218,7 +218,7 @@
                                     >
                                     <div class="ml-3">
                                         <span class="text-sm font-headline font-bold block">Reguler</span>
-                                        <span class="text-xs text-stone-500 font-body">Reguler (Kelas Kelompok) — Mulai Rp 110.000/bln</span>
+                                        <span class="text-xs text-stone-500 font-body">Reguler (Kelas Kelompok @90 Menit) — Mulai Rp 130.000/bln</span>
                                     </div>
                                 </label>
 
@@ -547,19 +547,19 @@
 
     <!-- JAVASCRIPT DINAMIS KELAS, PROGRAM & CHECKBOX MATA PELAJARAN -->
     <script>
-        const smpMapelList = ['Matematika', 'Bahasa Indonesia', 'Bahasa Inggris', 'IPA Fisika', 'IPA Biologi', 'IPS'];
+        const smpMapelBase = ['Matematika', 'IPA', 'Bahasa Inggris', 'Bahasa Indonesia', 'IPS'];
+        const smpMapelWithTka = ['Matematika', 'IPA', 'Bahasa Inggris', 'Bahasa Indonesia', 'IPS', 'TKA'];
         const smaMapelList = [
             'Matematika Wajib',
             'Matematika Lanjut',
             'Fisika',
             'Kimia',
             'Biologi',
+            'Bahasa Inggris',
+            'Bahasa Indonesia',
             'Ekonomi',
             'Sosiologi',
-            'Geografi',
-            'Bahasa Indonesia',
-            'Bahasa Inggris',
-            'Informatika / Sejarah'
+            'TKA'
         ];
 
         const utbkMapelList = [
@@ -578,15 +578,15 @@
 
         const mapelData = {
             'TK': ['Membaca & Calistung', 'Mengaji / Iqro', 'Bahasa Inggris Dasar'],
-            'SD Kelas 1-5': ['Matematika', 'Bahasa Indonesia', 'IPA', 'IPS', 'Bahasa Inggris', 'TKA SD'],
+            'SD Kelas 1-5': ['Matematika', 'Bahasa Indonesia', 'IPA', 'IPS', 'Bahasa Inggris', 'Tematik'],
             'SD Kelas 6': ['Matematika', 'Bahasa Indonesia', 'IPA', 'Bahasa Inggris', 'TKA SD', 'Persiapan Ujian Sekolah'],
             'SD Khusus TKA': ['TKA Matematika SD', 'TKA Bahasa Indonesia SD', 'TKA Sains SD'],
-            'SMP 1 Mapel': smpMapelList,
-            'SMP 2 Mapel': smpMapelList,
-            'SMP 3 Mapel': smpMapelList,
-            'SMP 4 Mapel': smpMapelList,
-            'SMP 5 Mapel': smpMapelList,
-            'SMP 6 Mapel': smpMapelList,
+            'SMP 1 Mapel': smpMapelWithTka,
+            'SMP 2 Mapel': smpMapelWithTka,
+            'SMP 3 Mapel': smpMapelWithTka,
+            'SMP 4 Mapel': smpMapelWithTka,
+            'SMP 5 Mapel': smpMapelWithTka,
+            'SMP 6 Mapel': smpMapelWithTka,
             'SMP TKA 1 Mapel': ['TKA Matematika SMP', 'TKA Bahasa Indonesia SMP', 'TKA Bahasa Inggris SMP', 'TKA IPA SMP'],
             'SMP TKA 2 Mapel': ['TKA Matematika SMP', 'TKA Bahasa Indonesia SMP', 'TKA Bahasa Inggris SMP', 'TKA IPA SMP'],
             'SMA 1 Mapel': smaMapelList,
@@ -636,9 +636,9 @@
                 { value: 'TK', label: 'TK — Calistung, Mengaji, B. Inggris (3x/minggu @90 menit — Rp 195.000/bln)' }
             ],
             'SD': [
-                { value: 'SD Kelas 1-5', label: 'SD Kelas 1–5 — Reguler + TKA (4x/minggu @90 menit — Rp 195.000/bln)', kelasFilter: ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD'] },
-                { value: 'SD Kelas 6', label: 'SD Kelas 6 — Reguler + TKA + Persiapan US (4x/minggu @90 menit — Rp 250.000/bln)', kelasFilter: ['Kelas 6 SD'] },
-                { value: 'SD Khusus TKA', label: 'SD Khusus TKA — 2x Pertemuan/minggu (Rp 160.000/bln)', kelasFilter: ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD', 'Kelas 6 SD'] }
+                { value: 'SD Kelas 1-5', label: 'SD Kelas 1–5 — Semua Mapel (3x/minggu @90 menit — Rp 195.000/bln)', kelasFilter: ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD'] },
+                { value: 'SD Kelas 6', label: 'SD Kelas 6 — Reguler + TKA (4x/minggu @90 menit — Rp 250.000/bln)', kelasFilter: ['Kelas 6 SD'] },
+                { value: 'SD Khusus TKA', label: 'SD Hanya TKA — 2x Pertemuan/minggu (Rp 160.000/bln)', kelasFilter: ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD', 'Kelas 6 SD'] }
             ],
             'SMP': [
                 { value: 'SMP 1 Mapel', label: 'SMP — 1 Mata Pelajaran (Rp 110.000/bln)' },
@@ -646,7 +646,7 @@
                 { value: 'SMP 3 Mapel', label: 'SMP — 3 Mata Pelajaran (Rp 240.000/bln)' },
                 { value: 'SMP 4 Mapel', label: 'SMP — 4 Mata Pelajaran (Rp 290.000/bln)' },
                 { value: 'SMP 5 Mapel', label: 'SMP — 5 Mata Pelajaran (Rp 340.000/bln)' },
-                { value: 'SMP 6 Mapel', label: 'SMP — 6 Mata Pelajaran (Rp 390.000/bln)' },
+                { value: 'SMP 6 Mapel', label: 'SMP — 6 Mata Pelajaran (Kelas 8 & 9) (Rp 390.000/bln)', kelasFilter: ['Kelas 8 SMP', 'Kelas 9 SMP'] },
                 { value: 'SMP TKA 1 Mapel', label: 'SMP — 1 TKA (Khusus Kelas 8 & 9) (Rp 130.000/bln)', kelasFilter: ['Kelas 8 SMP', 'Kelas 9 SMP'] },
                 { value: 'SMP TKA 2 Mapel', label: 'SMP — 2 TKA (Khusus Kelas 8 & 9) (Rp 210.000/bln)', kelasFilter: ['Kelas 8 SMP', 'Kelas 9 SMP'] }
             ],
@@ -936,16 +936,21 @@
                 container.classList.remove('hidden');
                 const isTk = currentJenjang === 'TK' || selectedProgram === 'TK';
                 const isSdTka = selectedProgram === 'SD Khusus TKA';
+                const isSdKelas6 = selectedProgram === 'SD Kelas 6';
                 const paketTitle = isTk
                     ? 'Paket Komplit TK — Semua Materi Termasuk Otomatis'
                     : (isSdTka
-                        ? 'Paket SD Khusus TKA (2x Pertemuan/minggu)'
-                        : 'Paket Komplit SD — Semua Mata Pelajaran Termasuk Otomatis');
+                        ? 'Paket SD Hanya TKA (2x Pertemuan/minggu)'
+                        : (isSdKelas6
+                            ? 'Paket SD Kelas 6 — Mapel Reguler + TKA (4x/minggu @90 menit)'
+                            : 'Paket SD Kelas 1–5 — Semua Mata Pelajaran Pokok (3x/minggu @90 menit)'));
                 const paketDesc = isTk
                     ? 'Untuk jenjang <strong>TK</strong>, bimbingan belajar mencakup Calistung (Membaca, Menulis, Berhitung), Mengaji / Iqro, dan Bahasa Inggris Dasar (3x/minggu @90 menit). Anda tidak perlu mencentang mata pelajaran.'
                     : (isSdTka
-                        ? 'Program <strong>SD Khusus TKA</strong> berfokus pada materi TKA Matematika SD, TKA Bahasa Indonesia SD, dan TKA Sains SD (2x pertemuan/minggu). Anda tidak perlu mencentang mata pelajaran.'
-                        : 'Untuk jenjang <strong>SD</strong>, bimbingan belajar langsung mencakup seluruh mata pelajaran pokok &amp; TKA SD (Matematika, IPA, IPS, B. Indonesia, B. Inggris, Tematik &amp; TKA SD). Anda tidak perlu mencentang mata pelajaran.');
+                        ? 'Program <strong>SD Hanya TKA</strong> berfokus pada materi TKA Matematika SD, TKA Bahasa Indonesia SD, dan TKA Sains SD (2x pertemuan/minggu). Anda tidak perlu mencentang mata pelajaran.'
+                        : (isSdKelas6
+                            ? 'Program <strong>SD Kelas 6</strong> mencakup seluruh mata pelajaran pokok + TKA SD &amp; persiapan Ujian Sekolah (4x pertemuan/minggu @90 menit). Anda tidak perlu mencentang mata pelajaran.'
+                            : 'Untuk <strong>SD Kelas 1–5</strong>, bimbingan belajar mencakup seluruh mata pelajaran pokok SD (3x pertemuan/minggu @90 menit). Anda tidak perlu mencentang mata pelajaran.'));
 
                 checkboxesDiv.innerHTML = `
                     <div class="col-span-full p-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 flex items-start gap-3 shadow-sm font-body">
@@ -961,7 +966,7 @@
                     </div>
                 `;
                 infoText.textContent = isSdTka
-                    ? 'Cakupan materi SD Khusus TKA:'
+                    ? 'Cakupan materi SD Hanya TKA:'
                     : `Cakupan program untuk jenjang ${isTk ? 'TK' : 'SD'}:`;
                 if (badge) {
                     badge.textContent = 'Semua Mapel Otomatis Aktif ✓';
@@ -975,7 +980,13 @@
             container.classList.remove('hidden');
             checkboxesDiv.innerHTML = '';
 
-            const list = mapelData[selectedProgram] || smaMapelList;
+            const selectedKelasNow = document.getElementById('kelas')?.value || '';
+            let list = mapelData[selectedProgram] || smaMapelList;
+            if (selectedProgram.startsWith('SMP ') && !selectedProgram.startsWith('SMP TKA')) {
+                list = (selectedKelasNow === 'Kelas 8 SMP' || selectedKelasNow === 'Kelas 9 SMP')
+                    ? smpMapelWithTka
+                    : smpMapelBase;
+            }
             const exactCount = getExactMapelRequired(selectedProgram);
 
             if (exactCount !== null) {

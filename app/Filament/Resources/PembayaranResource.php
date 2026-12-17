@@ -391,7 +391,8 @@ class PembayaranResource extends Resource
                             ->orderBy('siswa.nama_lengkap', $direction)
                             ->select('pembayaran.*');
                     })
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->toggleable(),
 
                 TextColumn::make('periode_spp')
                     ->label('Periode SPP')
@@ -408,7 +409,8 @@ class PembayaranResource extends Resource
                         return self::formatPeriodeLabel((int) $record->untuk_bulan, (int) $record->untuk_tahun);
                     })
                     ->badge()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->toggleable(),
 
                 TextColumn::make('biaya_dibayar')
                     ->label('Jumlah SPP')
@@ -440,7 +442,8 @@ class PembayaranResource extends Resource
 
                         return $query->orderBy('biaya_dibayar', $direction);
                     })
-                    ->weight('semibold'),
+                    ->weight('semibold')
+                    ->toggleable(),
 
                 TextColumn::make('tipe_jatuh_tempo')
                     ->label('Jatuh Tempo')
@@ -455,7 +458,8 @@ class PembayaranResource extends Resource
                         'AWAL BULAN' => 'warning',
                         'AKHIR BULAN' => 'info',
                         default => 'gray',
-                    }),
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('metode_bayar')
                     ->label('Metode Bayar')
@@ -501,7 +505,8 @@ class PembayaranResource extends Resource
                         'LUNAS' => 'LUNAS',
                         'BELUM' => 'BELUM LUNAS',
                         default => $state,
-                    }),
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('tanggal_bayar')
                     ->label('Tgl Bayar')
@@ -524,7 +529,8 @@ class PembayaranResource extends Resource
                         }
 
                         return $query->orderBy('tanggal_bayar', $direction);
-                    }),
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('keterangan')
                     ->label('Keterangan')

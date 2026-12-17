@@ -599,4 +599,37 @@ class PresensiAndJadwalTest extends TestCase
         $all2026 = $matrix->instance()->getMatrixData(paginate: false);
         $this->assertTrue($all2026['siswas']->contains('id', $this->siswaA->id));
     }
+
+    public function test_18_official_ruangans_exist_with_exact_capacities(): void
+    {
+        $expected = [
+            'A1.1' => 8,
+            'A1.2' => 8,
+            'A1.3' => 15,
+            'A1.4' => 15,
+            'A2.1' => 26,
+            'A2.2' => 15,
+            'A2.3' => 18,
+            'A2.4' => 18,
+            'A2.5' => 15,
+            'A2.6' => 15,
+            'A2.7' => 10,
+            'B2' => 10,
+            'B3' => 13,
+            'B4' => 14,
+            'B5' => 11,
+            'B6' => 14,
+            'C3' => 10,
+            'C5' => 18,
+        ];
+
+        $this->assertCount(18, $expected);
+
+        foreach ($expected as $nama => $kapasitas) {
+            $this->assertDatabaseHas('ruangan', [
+                'nama_ruangan' => $nama,
+                'kapasitas' => $kapasitas,
+            ]);
+        }
+    }
 }

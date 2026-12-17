@@ -224,6 +224,13 @@ class RegistrationRequest extends FormRequest
             }
 
             $utbkOnlyNames = [
+                'PU',
+                'PPU',
+                'PBM',
+                'PK',
+                'Lit Indo',
+                'Lit Inggris',
+                'PM',
                 'PU (Penalaran Umum)',
                 'PPU (Pengetahuan & Pemahaman Umum)',
                 'PBM (Pemahaman Bacaan & Menulis)',
@@ -234,10 +241,20 @@ class RegistrationRequest extends FormRequest
             ];
             if (is_array($mapels)) {
                 foreach ($mapels as $m) {
-                    if (str_starts_with((string) $m, 'UTBK:') || in_array((string) $m, $utbkOnlyNames, true)) {
+                    $mStr = trim((string) $m);
+                    if (str_starts_with($mStr, 'UTBK:') || in_array($mStr, $utbkOnlyNames, true)) {
                         $validator->errors()->add(
                             'mata_pelajaran',
                             'Mata pelajaran UTBK hanya tersedia untuk Kelas 12 SMA dan Alumni / Gap Year.'
+                        );
+
+                        return;
+                    }
+
+                    if ($jenjang === 'SMP' && $kelas === 'Kelas 7 SMP' && (strcasecmp($mStr, 'TKA') === 0 || str_starts_with(strtoupper($mStr), 'TKA '))) {
+                        $validator->errors()->add(
+                            'mata_pelajaran',
+                            'Mata pelajaran TKA SMP hanya tersedia untuk Kelas 8 dan Kelas 9 SMP.'
                         );
 
                         return;

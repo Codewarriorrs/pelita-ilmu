@@ -27,12 +27,15 @@ class UsersTable
             ->defaultPaginationPageOption(10)
             ->columns([
                 TextColumn::make('name')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 TextColumn::make('email')
                     ->label('Email address')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 TextColumn::make('role')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 TextColumn::make('pengajuan_password')
                     ->label('Pengajuan Ubah Password')
                     ->badge()
@@ -55,10 +58,12 @@ class UsersTable
                         'Menunggu Persetujuan' => 'warning',
                         'Link Aktif (24 Jam)' => 'success',
                         default => 'gray',
-                    }),
+                    })
+                    ->toggleable(),
                 TextColumn::make('tanggal_daftar')
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

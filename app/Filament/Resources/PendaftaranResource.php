@@ -617,6 +617,13 @@ class PendaftaranResource extends Resource
         if (str_contains((string) $record->program_belajar, 'SMA Kelas 12') || str_starts_with((string) $record->program_belajar, 'SMA 12')) {
             $mapels = is_array($record->pilihan_mapel) ? $record->pilihan_mapel : [];
             $utbkNames = [
+                'PU',
+                'PPU',
+                'PBM',
+                'PK',
+                'Lit Indo',
+                'Lit Inggris',
+                'PM',
                 'PU (Penalaran Umum)',
                 'PPU (Pengetahuan & Pemahaman Umum)',
                 'PBM (Pemahaman Bacaan & Menulis)',
@@ -679,6 +686,9 @@ class PendaftaranResource extends Resource
             'SMA UTBK 2' => 230000,
             'SMA UTBK 3' => 320000,
             'SMA UTBK 4' => 410000,
+            'SMA UTBK 5' => 490000,
+            'SMA UTBK 6' => 570000,
+            'SMA UTBK 7' => 640000,
             'SMA UTBK+Reg 1' => 250000,
             'SMA UTBK+Reg 2' => 330000,
             'SMA UTBK+Reg 3' => 410000,
@@ -726,9 +736,9 @@ class PendaftaranResource extends Resource
                 'TK' => 'TK — Calistung, Mengaji, B. Inggris (' . $suffix('Rp 195.000/bln') . ')',
             ],
             'SD (Kelas 1–6)' => [
-                'SD Kelas 1-5' => 'SD Kelas 1–5 — Reguler + TKA (' . $suffix('Rp 195.000/bln') . ')',
-                'SD Kelas 6' => 'SD Kelas 6 — Reguler + TKA + Persiapan US (' . $suffix('Rp 250.000/bln') . ')',
-                'SD Khusus TKA' => 'SD Khusus TKA — 2x Pertemuan/minggu (' . $suffix('Rp 160.000/bln') . ')',
+                'SD Kelas 1-5' => 'SD Kelas 1–5 — Semua Mapel (3x/minggu — ' . $suffix('Rp 195.000/bln') . ')',
+                'SD Kelas 6' => 'SD Kelas 6 — Reguler + TKA (4x/minggu — ' . $suffix('Rp 250.000/bln') . ')',
+                'SD Khusus TKA' => 'SD Hanya TKA — 2x Pertemuan/minggu (' . $suffix('Rp 160.000/bln') . ')',
             ],
             'SMP (Kelas 7–9)' => [
                 'SMP 1 Mapel' => 'SMP — 1 Mata Pelajaran (' . $suffix('Rp 110.000/bln') . ')',

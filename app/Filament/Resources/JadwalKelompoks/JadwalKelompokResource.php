@@ -237,23 +237,27 @@ class JadwalKelompokResource extends Resource
                 TextColumn::make('tanggal_sesi')
                     ->label('Tanggal')
                     ->date('d M Y')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('kelompok.nama_kelompok')
                     ->label('Kelompok Belajar')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('tentor.name')
                     ->label('Tentor')
                     ->placeholder('-')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('ruang_kelas')
                     ->label('Ruangan')
                     ->badge()
                     ->color('info')
-                    ->placeholder('-'),
+                    ->placeholder('-')
+                    ->toggleable(),
 
                 TextColumn::make('jam_sesi')
                     ->label('Waktu / Jam')
@@ -263,7 +267,8 @@ class JadwalKelompokResource extends Resource
                         return ($mulai !== '-' && $selesai !== '-') ? "{$mulai} - {$selesai}" : ($record->kelompok?->jadwal_hari ?? '15:30 - 17:00 WIB');
                     })
                     ->icon('heroicon-m-clock')
-                    ->color('gray'),
+                    ->color('gray')
+                    ->toggleable(),
 
                 TextColumn::make('status_sesi')
                     ->label('Status')
@@ -273,12 +278,14 @@ class JadwalKelompokResource extends Resource
                         'TERJADWAL' => 'info',
                         'BATAL'     => 'danger',
                         default     => 'gray',
-                    }),
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('materi_pembahasan')
                     ->label('Materi')
                     ->limit(25)
-                    ->placeholder('Belum diisi'),
+                    ->placeholder('Belum diisi')
+                    ->toggleable(),
 
                 TextColumn::make('creator.name')
                     ->label('Dibuat Oleh')

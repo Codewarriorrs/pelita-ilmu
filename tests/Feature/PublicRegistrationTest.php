@@ -480,4 +480,79 @@ class PublicRegistrationTest extends TestCase
         $this->assertSame('Dengan Kaos (+Rp75.000)', $afterDirectUpdate->paket_pendaftaran);
         $this->assertSame('Dewasa L', $afterDirectUpdate->ukuran_kaos);
     }
+
+    public function test_resolve_default_spp_matches_flyer_reguler_utbk_and_paket_hemat_and_official_contacts(): void
+    {
+        $makeRecord = static fn (array $attrs): Pendaftaran => new Pendaftaran(array_merge([
+            'kategori_kelas' => 'Reguler',
+            'pilihan_mapel' => [],
+        ], $attrs));
+
+        // TK, SD 1-5, SD 6, SD Khusus TKA
+        $this->assertSame(195000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'TK'])));
+        $this->assertSame(195000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SD Kelas 1-5'])));
+        $this->assertSame(250000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SD Kelas 6'])));
+        $this->assertSame(160000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SD Khusus TKA'])));
+
+        // SMP 3/4/5 Mapel
+        $this->assertSame(240000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SMP 3 Mapel'])));
+        $this->assertSame(290000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SMP 4 Mapel'])));
+        $this->assertSame(340000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SMP 5 Mapel'])));
+
+        // SMA 1-5 Mapel
+        $this->assertSame(130000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SMA 1 Mapel'])));
+        $this->assertSame(220000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SMA 2 Mapel'])));
+        $this->assertSame(290000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SMA 3 Mapel'])));
+        $this->assertSame(350000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SMA 4 Mapel'])));
+        $this->assertSame(400000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord(['program_belajar' => 'SMA 5 Mapel'])));
+
+        // UTBK Saja (1..7 subtes)
+        $utbkList = ['PU', 'PPU', 'PBM', 'PK', 'Lit Indo', 'Lit Inggris', 'PM'];
+        $expectedStandalone = [1 => 130000, 2 => 230000, 3 => 320000, 4 => 410000, 5 => 490000, 6 => 570000, 7 => 640000];
+        foreach ($expectedStandalone as $count => $price) {
+            $this->assertSame($price, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord([
+                'program_belajar' => 'SMA Kelas 12 / UTBK',
+                'pilihan_mapel' => array_slice($utbkList, 0, $count),
+            ])));
+        }
+
+        // Paket Hemat Reguler + UTBK: 1 Reg (130k) + 1 UTBK (+120k) = 250k; 2 Reg (220k) + 3 UTBK (+280k) = 500k; 5 Reg (400k) + 7 UTBK (+500k) = 900k
+        $this->assertSame(250000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord([
+            'program_belajar' => 'SMA 12 Reguler 1 + UTBK 1',
+            'pilihan_mapel' => ['Matematika Wajib', 'PU'],
+        ])));
+        $this->assertSame(500000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord([
+            'program_belajar' => 'SMA 12 Reguler 2 + UTBK 3',
+            'pilihan_mapel' => ['Matematika Wajib', 'Fisika', 'PU', 'PPU', 'PM'],
+        ])));
+        $this->assertSame(900000, \App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($makeRecord([
+            'program_belajar' => 'SMA 12 Reguler 5 + UTBK 7',
+            'pilihan_mapel' => array_merge(['Matematika Wajib', 'Fisika', 'Kimia', 'Biologi', 'Bahasa Inggris'], $utbkList),
+        ])));
+
+        // SMP Kelas 7 harus menolak TKA, sedangkan Kelas 8 menerima TKA
+        $this->post('/daftar', $this->basePayload([
+            'jenjang' => 'SMP',
+            'kelas' => 'Kelas 7 SMP',
+            'minat_program' => 'SMP 1 Mapel',
+            'mata_pelajaran' => ['TKA'],
+        ]))->assertSessionHasErrors('mata_pelajaran');
+
+        $this->post('/daftar', $this->basePayload([
+            'nama_lengkap' => 'Siswa SMP Delapan Reg Plus TKA',
+            'jenjang' => 'SMP',
+            'kelas' => 'Kelas 8 SMP',
+            'minat_program' => 'SMP 3 Mapel',
+            'mata_pelajaran' => ['Matematika', 'IPA', 'TKA'],
+        ]))->assertRedirect(route('pendaftaran'));
+
+        // Landing page kontak & alamat resmi (bebas kontak dummy)
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('089624601717')
+            ->assertSee('085866455553')
+            ->assertSee('Bu Lita')
+            ->assertSee('Jl. Rorojonggrang XV No. 6, RT 05 RW 10 Manyaran, Semarang')
+            ->assertDontSee('081 234 567 890');
+    }
 }

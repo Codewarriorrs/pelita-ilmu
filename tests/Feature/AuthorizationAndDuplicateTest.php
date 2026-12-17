@@ -3,10 +3,14 @@
 namespace Tests\Feature;
 
 use App\Filament\GlobalSearch\ComprehensiveGlobalSearchProvider;
+use App\Filament\Resources\JadwalKelompoks\Pages\ListJadwalKelompoks;
 use App\Filament\Resources\Kelompoks\Pages\CreateKelompok;
 use App\Filament\Resources\Kelompoks\Pages\ListKelompoks;
 use App\Filament\Resources\MataPelajarans\Pages\CreateMataPelajaran;
+use App\Filament\Resources\MataPelajarans\Pages\ListMataPelajarans;
+use App\Filament\Resources\PembayaranResource\Pages\ListPembayarans;
 use App\Filament\Resources\PendaftaranResource\Pages\ListPendaftarans;
+use App\Filament\Resources\Ruangans\Pages\ListRuangans;
 use App\Filament\Resources\Siswas\Pages\ListSiswas;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
@@ -343,6 +347,38 @@ class AuthorizationAndDuplicateTest extends TestCase
             ->assertTableColumnExists('jadwal_hari', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('jam_mulai', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('siswa_count', fn ($col): bool => $col->isToggleable());
+
+        Livewire::test(ListPembayarans::class)
+            ->assertTableColumnExists('nama_lengkap', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('periode_spp', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('biaya_dibayar', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('status_bayar', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('tanggal_bayar', fn ($col): bool => $col->isToggleable());
+
+        Livewire::test(ListJadwalKelompoks::class)
+            ->assertTableColumnExists('tanggal_sesi', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('kelompok.nama_kelompok', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('tentor.name', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('ruang_kelas', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('status_sesi', fn ($col): bool => $col->isToggleable());
+
+        Livewire::test(ListMataPelajarans::class)
+            ->assertTableColumnExists('nama_mapel', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('jenjang', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('tingkat_kelas', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('kelompok_count', fn ($col): bool => $col->isToggleable());
+
+        Livewire::test(ListRuangans::class)
+            ->assertTableColumnExists('nama_ruangan', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('kapasitas', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('fasilitas', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('keterangan', fn ($col): bool => $col->isToggleable());
+
+        Livewire::test(ListUsers::class)
+            ->assertTableColumnExists('name', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('email', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('role', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('pengajuan_password', fn ($col): bool => $col->isToggleable());
     }
 
     public function test_jadwal_hari_ini_renders_responsively_with_session(): void
