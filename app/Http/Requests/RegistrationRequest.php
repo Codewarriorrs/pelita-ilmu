@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class RegistrationRequest extends FormRequest
 {
@@ -69,37 +68,13 @@ class RegistrationRequest extends FormRequest
                 'string',
                 'max:150',
                 function (string $attribute, mixed $value, \Closure $fail): void {
-                    $allowed = [
-                        'TK',
-                        'SD Kelas 1-5',
-                        'SD Kelas 6',
-                        'SD Kelas 6 TKA',
-                        'SD Khusus TKA',
-                        'SMP 1 Mapel',
-                        'SMP 2 Mapel',
-                        'SMP 3 Mapel',
-                        'SMP 4 Mapel',
-                        'SMP 5 Mapel',
-                        'SMP 6 Mapel',
-                        'SMP TKA 1 Mapel',
-                        'SMP TKA 2 Mapel',
-                        'SMA 1 Mapel',
-                        'SMA 2 Mapel',
-                        'SMA 3 Mapel',
-                        'SMA 4 Mapel',
-                        'SMA 5 Mapel',
-                        'SMA 6 Mapel',
-                        'SMA TKA 1 Mapel',
-                        'SMA TKA 2 Mapel',
-                        'SMA Kelas 12 / UTBK',
-                    ];
                     $val = (string) $value;
-                    if (! in_array($val, $allowed, true) && ! str_starts_with($val, 'SMA 12')) {
+                    if (! in_array($val, self::allAllowedPrograms(), true) && ! str_starts_with($val, 'SMA 12')) {
                         $fail('Pilihan program belajar tidak valid.');
                     }
                 },
             ],
-            'mata_pelajaran' => ['nullable', 'array', 'max:15'],
+            'mata_pelajaran' => ['nullable', 'array', 'max:18'],
             'mata_pelajaran.*' => ['string', 'max:80'],
             'alamat_rumah' => ['required', 'string', 'min:5', 'max:255'],
             'nama_ortu' => ['required', 'string', 'min:3', 'max:100', 'not_regex:/[0-9]/'],
@@ -118,13 +93,123 @@ class RegistrationRequest extends FormRequest
     }
 
     /**
-     * Custom validation hook untuk memastikan jumlah mapel PERSIS sesuai paket.
+     * Daftar tingkat kelas resmi per jenjang.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function allowedKelasByJenjang(): array
+    {
+        return [
+            'TK' => ['TK A', 'TK B'],
+            'SD' => ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD', 'Kelas 6 SD'],
+            'SMP' => ['Kelas 7 SMP', 'Kelas 8 SMP', 'Kelas 9 SMP'],
+            'SMA' => ['Kelas 10 SMA', 'Kelas 11 SMA', 'Kelas 12 SMA', 'Alumni / Gap Year (Persiapan UTBK)'],
+        ];
+    }
+
+    /**
+     * Daftar seluruh nilai program belajar non-dinamis yang diizinkan.
+     *
+     * @return list<string>
+     */
+    private static function allAllowedPrograms(): array
+    {
+        return [
+            'TK',
+            'SD Kelas 1-5',
+            'SD Kelas 6',
+            'SD Khusus TKA',
+            'SMP 1 Mapel',
+            'SMP 2 Mapel',
+            'SMP 3 Mapel',
+            'SMP 4 Mapel',
+            'SMP 5 Mapel',
+            'SMP 6 Mapel',
+            'SMP TKA 1 Mapel',
+            'SMP TKA 2 Mapel',
+            'SMA 1 Mapel',
+            'SMA 2 Mapel',
+            'SMA 3 Mapel',
+            'SMA 4 Mapel',
+            'SMA 5 Mapel',
+            'SMA 6 Mapel',
+            'SMA TKA 1 Mapel',
+            'SMA TKA 2 Mapel',
+            'SMA Kelas 12 / UTBK',
+        ];
+    }
+
+    /**
+     * Cek kecocokan kombinasi jenjang, tingkat kelas, dan program belajar.
+     */
+    private static function isProgramAllowedForKelas(string $jenjang, string $kelas, string $program): bool
+    {
+        if ($jenjang === 'TK') {
+            return in_array($kelas, ['TK A', 'TK B'], true) && $program === 'TK';
+        }
+
+        if ($jenjang === 'SD') {
+            if ($kelas === 'Kelas 6 SD') {
+                return in_array($program, ['SD Kelas 6', 'SD Khusus TKA'], true);
+            }
+
+            return in_array($program, ['SD Kelas 1-5', 'SD Khusus TKA'], true);
+        }
+
+        if ($jenjang === 'SMP') {
+            $reguler = ['SMP 1 Mapel', 'SMP 2 Mapel', 'SMP 3 Mapel', 'SMP 4 Mapel', 'SMP 5 Mapel', 'SMP 6 Mapel'];
+            if ($kelas === 'Kelas 7 SMP') {
+                return in_array($program, $reguler, true);
+            }
+
+            return in_array($program, array_merge($reguler, ['SMP TKA 1 Mapel', 'SMP TKA 2 Mapel']), true);
+        }
+
+        if ($jenjang === 'SMA') {
+            if (in_array($kelas, ['Kelas 12 SMA', 'Alumni / Gap Year (Persiapan UTBK)'], true)) {
+                return $program === 'SMA Kelas 12 / UTBK' || str_starts_with($program, 'SMA 12');
+            }
+
+            $reguler = ['SMA 1 Mapel', 'SMA 2 Mapel', 'SMA 3 Mapel', 'SMA 4 Mapel', 'SMA 5 Mapel', 'SMA 6 Mapel'];
+            if ($kelas === 'Kelas 11 SMA') {
+                return in_array($program, array_merge($reguler, ['SMA TKA 1 Mapel', 'SMA TKA 2 Mapel']), true);
+            }
+
+            return in_array($program, $reguler, true);
+        }
+
+        return false;
+    }
+
+    /**
+     * Custom validation hook untuk memastikan kombinasi kelas/program valid dan jumlah mapel PERSIS sesuai paket.
      */
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            $program = $this->input('minat_program', '');
+            $jenjang = (string) $this->input('jenjang', '');
+            $kelas = (string) $this->input('kelas', '');
+            $program = (string) $this->input('minat_program', '');
             $mapels = $this->input('mata_pelajaran', []);
+
+            $allowedKelas = self::allowedKelasByJenjang()[$jenjang] ?? [];
+            if ($jenjang !== '' && ! in_array($kelas, $allowedKelas, true)) {
+                $validator->errors()->add(
+                    'kelas',
+                    "Tingkat kelas {$kelas} tidak valid untuk jenjang {$jenjang}."
+                );
+
+                return;
+            }
+
+            if ($program !== '' && ! self::isProgramAllowedForKelas($jenjang, $kelas, $program)) {
+                $validator->errors()->add(
+                    'minat_program',
+                    "Program {$program} tidak tersedia untuk {$kelas}."
+                );
+
+                return;
+            }
 
             if (str_contains($program, 'SMA 12') || $program === 'SMA Kelas 12 / UTBK') {
                 $actualCount = is_array($mapels) ? count($mapels) : 0;
@@ -134,10 +219,33 @@ class RegistrationRequest extends FormRequest
                         'Untuk Kelas 12 / Alumni, silakan pilih minimal 1 mata pelajaran Reguler atau UTBK.'
                     );
                 }
+
                 return;
             }
 
-            if (preg_match('/(\d+)\s*Mapel/i', $program, $match) 
+            $utbkOnlyNames = [
+                'PU (Penalaran Umum)',
+                'PPU (Pengetahuan & Pemahaman Umum)',
+                'PBM (Pemahaman Bacaan & Menulis)',
+                'PK (Pengetahuan Kuantitatif)',
+                'Literasi B. Indonesia',
+                'Literasi B. Inggris',
+                'Penalaran Matematika (PM)',
+            ];
+            if (is_array($mapels)) {
+                foreach ($mapels as $m) {
+                    if (str_starts_with((string) $m, 'UTBK:') || in_array((string) $m, $utbkOnlyNames, true)) {
+                        $validator->errors()->add(
+                            'mata_pelajaran',
+                            'Mata pelajaran UTBK hanya tersedia untuk Kelas 12 SMA dan Alumni / Gap Year.'
+                        );
+
+                        return;
+                    }
+                }
+            }
+
+            if (preg_match('/(\d+)\s*Mapel/i', $program, $match)
                 || preg_match('/UTBK\+Reg\s*(\d+)/i', $program, $match)
                 || preg_match('/UTBK\s*(\d+)/i', $program, $match)
                 || preg_match('/TKA\s*(\d+)/i', $program, $match)) {

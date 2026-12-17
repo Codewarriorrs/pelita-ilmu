@@ -23,6 +23,13 @@ class Pendaftaran extends Model
 
     protected $table = 'pendaftaran';
 
+    /** @var list<string> */
+    public const LOCKED_AFTER_ACCEPTED_FIELDS = [
+        'paket_pendaftaran',
+        'ukuran_kaos',
+        'minat_program',
+    ];
+
     protected $fillable = [
         'nama_lengkap',
         'nama_panggilan',
@@ -60,6 +67,19 @@ class Pendaftaran extends Model
      */
     protected static function booted(): void
     {
+        static::updating(function (Pendaftaran $pendaftaran): void {
+            $originalStatus = strtoupper(trim((string) $pendaftaran->getOriginal('status_tindak_lanjut')));
+            if ($originalStatus !== 'DITERIMA') {
+                return;
+            }
+
+            foreach (self::LOCKED_AFTER_ACCEPTED_FIELDS as $lockedField) {
+                if ($pendaftaran->isDirty($lockedField)) {
+                    $pendaftaran->setAttribute($lockedField, $pendaftaran->getOriginal($lockedField));
+                }
+            }
+        });
+
         static::updated(function (Pendaftaran $pendaftaran) {
             if ($pendaftaran->wasChanged('status_tindak_lanjut')) {
                 $oldStatus = $pendaftaran->getOriginal('status_tindak_lanjut');

@@ -267,4 +267,217 @@ class PublicRegistrationTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;evil()&lt;/script&gt;', $renderedModal);
         $this->assertStringContainsString('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;', $renderedModal);
     }
+
+    public function test_public_registration_enforces_tk_sd_smp_sma_class_and_program_rules(): void
+    {
+        // TK: PAUD rejected, TK A accepted
+        $this->post('/daftar', $this->basePayload([
+            'jenjang' => 'TK',
+            'kelas' => 'PAUD',
+            'minat_program' => 'TK',
+            'mata_pelajaran' => [],
+        ]))->assertSessionHasErrors('kelas');
+
+        $this->post('/daftar', $this->basePayload([
+            'nama_lengkap' => 'Siswa TK A Valid',
+            'jenjang' => 'TK',
+            'kelas' => 'TK A',
+            'minat_program' => 'TK',
+            'mata_pelajaran' => [],
+        ]))->assertRedirect(route('pendaftaran'));
+
+        // SD Kelas 6: accepts SD Kelas 6 & SD Khusus TKA, rejects SD Kelas 1-5
+        $this->post('/daftar', $this->basePayload([
+            'jenjang' => 'SD',
+            'kelas' => 'Kelas 6 SD',
+            'minat_program' => 'SD Kelas 1-5',
+            'mata_pelajaran' => [],
+        ]))->assertSessionHasErrors('minat_program');
+
+        $this->post('/daftar', $this->basePayload([
+            'nama_lengkap' => 'Siswa SD Enam TKA',
+            'jenjang' => 'SD',
+            'kelas' => 'Kelas 6 SD',
+            'minat_program' => 'SD Khusus TKA',
+            'mata_pelajaran' => [],
+        ]))->assertRedirect(route('pendaftaran'));
+
+        // SMP Kelas 7: rejects TKA; Kelas 8: accepts TKA
+        $this->post('/daftar', $this->basePayload([
+            'jenjang' => 'SMP',
+            'kelas' => 'Kelas 7 SMP',
+            'minat_program' => 'SMP TKA 1 Mapel',
+            'mata_pelajaran' => ['TKA Matematika SMP'],
+        ]))->assertSessionHasErrors('minat_program');
+
+        $this->post('/daftar', $this->basePayload([
+            'nama_lengkap' => 'Siswa SMP Delapan TKA',
+            'jenjang' => 'SMP',
+            'kelas' => 'Kelas 8 SMP',
+            'minat_program' => 'SMP TKA 1 Mapel',
+            'mata_pelajaran' => ['TKA Matematika SMP'],
+        ]))->assertRedirect(route('pendaftaran'));
+
+        // SMA Kelas 12: 5 Reguler + 7 UTBK (total 12 mapel) harus diterima
+        $this->post('/daftar', $this->basePayload([
+            'jenjang' => 'SMA',
+            'kelas' => 'Kelas 12 SMA',
+            'minat_program' => 'SMA 12 Reguler 5 + UTBK 7',
+            'mata_pelajaran' => [
+                'Matematika Wajib', 'Fisika', 'Kimia', 'Biologi', 'Bahasa Inggris',
+                'PU (Penalaran Umum)', 'PPU (Pengetahuan & Pemahaman Umum)', 'PBM (Pemahaman Bacaan & Menulis)',
+                'PK (Pengetahuan Kuantitatif)', 'Literasi B. Indonesia', 'Literasi B. Inggris', 'Penalaran Matematika (PM)',
+            ],
+        ]))->assertRedirect(route('pendaftaran'));
+
+        // SMA Kelas 10 & 11: reject UTBK program & UTBK mapel
+        $this->post('/daftar', $this->basePayload([
+            'jenjang' => 'SMA',
+            'kelas' => 'Kelas 10 SMA',
+            'minat_program' => 'SMA Kelas 12 / UTBK',
+            'mata_pelajaran' => ['PU (Penalaran Umum)'],
+        ]))->assertSessionHasErrors('minat_program');
+
+        $this->post('/daftar', $this->basePayload([
+            'jenjang' => 'SMA',
+            'kelas' => 'Kelas 11 SMA',
+            'minat_program' => 'SMA 1 Mapel',
+            'mata_pelajaran' => ['PU (Penalaran Umum)'],
+        ]))->assertSessionHasErrors('mata_pelajaran');
+    }
+
+    public function test_privat_registration_leaves_default_spp_null_for_admin_manual_entry(): void
+    {
+        $this->post('/daftar', $this->basePayload([
+            'nama_lengkap' => 'Siswa Privat Manual',
+            'jenjang' => 'SMA',
+            'kelas' => 'Kelas 11 SMA',
+            'kategori_kelas' => 'Privat',
+            'minat_program' => 'SMA 1 Mapel',
+            'mata_pelajaran' => ['Fisika'],
+        ]))->assertRedirect(route('pendaftaran'));
+
+        $record = Pendaftaran::where('nama_lengkap', 'Siswa Privat Manual')->firstOrFail();
+        $this->assertNull(\App\Filament\Resources\PendaftaranResource::resolveDefaultSpp($record));
+    }
+
+    public function test_admin_edit_pendaftaran_uses_structured_options_preserves_legacy_and_renders_sticky_scrollbar(): void
+    {
+        $admin = User::factory()->create([
+            'name' => 'Admin Edit Pendaftaran Test',
+            'email' => 'admin.edit.pendaftaran@pelitailmu.id',
+            'role' => 'ADMIN',
+            'tanggal_daftar' => now(),
+        ]);
+        $admin->syncRoles(['ADMIN']);
+        $this->actingAs($admin);
+
+        $this->get('/behindpelita/pendaftarans')
+            ->assertOk()
+            ->assertSee('pembayaran-sticky-scroll-shell', false)
+            ->assertSee('Geser Horizontal Tabel');
+
+        $legacy = Pendaftaran::create([
+            'nama_lengkap' => 'Siswa Legacy Edit Test',
+            'nama_panggilan' => 'Legacy',
+            'asal_sekolah' => 'SMPN 1 Semarang',
+            'kelas' => 'Kelas 8 SMP',
+            'kategori_kelas' => 'Reguler',
+            'program_belajar' => 'SMP 2 Mapel',
+            'pilihan_mapel' => ['Matematika', 'Bahasa Inggris'],
+            'minat_program' => '[Kelas 8 SMP] Reguler - SMP 2 Mapel (Mapel: Matematika, Bahasa Inggris)',
+            'paket_pendaftaran' => 'Dengan Kaos (+Rp70.000)',
+            'ukuran_kaos' => 'XXL',
+            'nomor_wa' => '081234567899',
+            'status_tindak_lanjut' => 'BARU',
+            'tanggal_masuk' => now(),
+        ]);
+
+        Livewire::test(\App\Filament\Resources\PendaftaranResource\Pages\EditPendaftaran::class, ['record' => $legacy->getKey()])
+            ->assertFormFieldExists('minat_program')
+            ->assertFormFieldExists('paket_pendaftaran')
+            ->assertFormFieldExists('ukuran_kaos')
+            ->assertFormFieldIsEnabled('minat_program')
+            ->assertFormFieldIsEnabled('paket_pendaftaran')
+            ->assertFormFieldIsEnabled('ukuran_kaos')
+            ->assertSchemaStateSet([
+                'minat_program' => '[Kelas 8 SMP] Reguler - SMP 2 Mapel (Mapel: Matematika, Bahasa Inggris)',
+                'paket_pendaftaran' => 'Dengan Kaos (+Rp70.000)',
+                'ukuran_kaos' => 'XXL',
+            ])
+            ->fillForm([
+                'minat_program' => 'SMP 3 Mapel',
+                'paket_pendaftaran' => 'Dengan Kaos (+Rp75.000)',
+                'ukuran_kaos' => 'Dewasa M',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $fresh = $legacy->fresh();
+        $this->assertSame('SMP 3 Mapel', $fresh->minat_program);
+        $this->assertSame('SMP 3 Mapel', $fresh->program_belajar);
+        $this->assertSame('Dengan Kaos (+Rp75.000)', $fresh->paket_pendaftaran);
+        $this->assertSame('Dewasa M', $fresh->ukuran_kaos);
+    }
+
+    public function test_accepted_pendaftaran_locks_paket_kaos_and_minat_program_on_ui_and_persistence(): void
+    {
+        $admin = User::factory()->create([
+            'name' => 'Admin Lock Test',
+            'email' => 'admin.lock.test@pelitailmu.id',
+            'role' => 'ADMIN',
+            'tanggal_daftar' => now(),
+        ]);
+        $admin->syncRoles(['ADMIN']);
+        $this->actingAs($admin);
+
+        $accepted = Pendaftaran::create([
+            'nama_lengkap' => 'Siswa Diterima Terkunci',
+            'nama_panggilan' => 'Terkunci',
+            'asal_sekolah' => 'SMAN 1 Semarang',
+            'kelas' => 'Kelas 11 SMA',
+            'kategori_kelas' => 'Reguler',
+            'program_belajar' => 'SMA 2 Mapel',
+            'pilihan_mapel' => ['Fisika', 'Kimia'],
+            'minat_program' => '[Kelas 11 SMA] Reguler - SMA 2 Mapel (Mapel: Fisika, Kimia)',
+            'paket_pendaftaran' => 'Dengan Kaos (+Rp75.000)',
+            'ukuran_kaos' => 'Dewasa L',
+            'nomor_wa' => '081999888777',
+            'status_tindak_lanjut' => 'DITERIMA',
+            'tanggal_masuk' => now(),
+        ]);
+
+        Livewire::test(\App\Filament\Resources\PendaftaranResource\Pages\EditPendaftaran::class, ['record' => $accepted->getKey()])
+            ->assertFormFieldIsDisabled('minat_program')
+            ->assertFormFieldIsDisabled('paket_pendaftaran')
+            ->assertFormFieldIsDisabled('ukuran_kaos')
+            ->assertFormFieldIsEnabled('nama_panggilan')
+            ->set('data.minat_program', 'TK')
+            ->set('data.paket_pendaftaran', 'Hanya Pendaftaran')
+            ->set('data.ukuran_kaos', 'Kids XS')
+            ->fillForm([
+                'nama_panggilan' => 'Panggilan Baru',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $afterFormSave = $accepted->fresh();
+        $this->assertSame('Panggilan Baru', $afterFormSave->nama_panggilan);
+        $this->assertSame('[Kelas 11 SMA] Reguler - SMA 2 Mapel (Mapel: Fisika, Kimia)', $afterFormSave->minat_program);
+        $this->assertSame('Dengan Kaos (+Rp75.000)', $afterFormSave->paket_pendaftaran);
+        $this->assertSame('Dewasa L', $afterFormSave->ukuran_kaos);
+
+        $afterFormSave->update([
+            'minat_program' => 'TK',
+            'paket_pendaftaran' => 'Hanya Pendaftaran',
+            'ukuran_kaos' => null,
+            'asal_sekolah' => 'SMAN 2 Semarang',
+        ]);
+
+        $afterDirectUpdate = $accepted->fresh();
+        $this->assertSame('SMAN 2 Semarang', $afterDirectUpdate->asal_sekolah);
+        $this->assertSame('[Kelas 11 SMA] Reguler - SMA 2 Mapel (Mapel: Fisika, Kimia)', $afterDirectUpdate->minat_program);
+        $this->assertSame('Dengan Kaos (+Rp75.000)', $afterDirectUpdate->paket_pendaftaran);
+        $this->assertSame('Dewasa L', $afterDirectUpdate->ukuran_kaos);
+    }
 }

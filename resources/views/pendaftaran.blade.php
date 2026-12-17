@@ -747,6 +747,10 @@
         }
 
         function handleKategoriChange() {
+            const currentChecked = Array.from(document.querySelectorAll('.mapel-cb:checked')).map((el) => el.value);
+            if (currentChecked.length > 0) {
+                initialMapels = currentChecked;
+            }
             handleKelasChange(true);
         }
 
@@ -803,6 +807,7 @@
             if (badge) {
                 badge.className = 'inline-flex items-center bg-primary text-white text-[11px] font-bold px-3 py-1 rounded-full border border-black shadow-sm font-body';
             }
+            initialMapels = [];
             updateKelas12Pricing();
         }
 
@@ -929,20 +934,35 @@
             // Untuk Jenjang TK dan SD: Otomatis mencakup semua mapel (tanpa checkbox manual)
             if (currentJenjang === 'TK' || currentJenjang === 'SD' || selectedProgram === 'TK' || selectedProgram.startsWith('SD')) {
                 container.classList.remove('hidden');
+                const isTk = currentJenjang === 'TK' || selectedProgram === 'TK';
+                const isSdTka = selectedProgram === 'SD Khusus TKA';
+                const paketTitle = isTk
+                    ? 'Paket Komplit TK — Semua Materi Termasuk Otomatis'
+                    : (isSdTka
+                        ? 'Paket SD Khusus TKA (2x Pertemuan/minggu)'
+                        : 'Paket Komplit SD — Semua Mata Pelajaran Termasuk Otomatis');
+                const paketDesc = isTk
+                    ? 'Untuk jenjang <strong>TK</strong>, bimbingan belajar mencakup Calistung (Membaca, Menulis, Berhitung), Mengaji / Iqro, dan Bahasa Inggris Dasar (3x/minggu @90 menit). Anda tidak perlu mencentang mata pelajaran.'
+                    : (isSdTka
+                        ? 'Program <strong>SD Khusus TKA</strong> berfokus pada materi TKA Matematika SD, TKA Bahasa Indonesia SD, dan TKA Sains SD (2x pertemuan/minggu). Anda tidak perlu mencentang mata pelajaran.'
+                        : 'Untuk jenjang <strong>SD</strong>, bimbingan belajar langsung mencakup seluruh mata pelajaran pokok &amp; TKA SD (Matematika, IPA, IPS, B. Indonesia, B. Inggris, Tematik &amp; TKA SD). Anda tidak perlu mencentang mata pelajaran.');
+
                 checkboxesDiv.innerHTML = `
                     <div class="col-span-full p-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 flex items-start gap-3 shadow-sm font-body">
                         <span class="text-emerald-700 text-lg font-black leading-none">✓</span>
                         <div class="text-xs">
                             <strong class="font-headline font-bold block text-sm mb-1 text-emerald-900">
-                                Paket Komplit — Semua Mata Pelajaran Termasuk Otomatis
+                                ${paketTitle}
                             </strong>
                             <p class="text-emerald-800 leading-relaxed">
-                                Untuk jenjang <strong>${currentJenjang === 'TK' ? 'TK' : 'SD'}</strong>, bimbingan belajar langsung mencakup seluruh mata pelajaran pokok & bimbingan tugas sekolah secara menyeluruh (${currentJenjang === 'TK' ? 'Calistung, Mengaji, dan Bahasa Inggris' : 'Matematika, IPA, IPS, B. Indonesia, B. Inggris, & Tematik'}). Anda tidak perlu mencentang mata pelajaran.
+                                ${paketDesc}
                             </p>
                         </div>
                     </div>
                 `;
-                infoText.textContent = `Cakupan program untuk jenjang ${currentJenjang === 'TK' ? 'TK' : 'SD'}:`;
+                infoText.textContent = isSdTka
+                    ? 'Cakupan materi SD Khusus TKA:'
+                    : `Cakupan program untuk jenjang ${isTk ? 'TK' : 'SD'}:`;
                 if (badge) {
                     badge.textContent = 'Semua Mapel Otomatis Aktif ✓';
                     badge.className = 'bg-emerald-600 text-white text-[11px] font-bold px-3 py-1 rounded-full border border-black shadow-sm font-body';
@@ -981,13 +1001,17 @@
         }
 
         function handleMapelCheck(checkbox, exactCount) {
+            const programSelect = document.getElementById('minat_program');
+            const currentProgram = programSelect ? programSelect.value : '';
             const checkedCount = document.querySelectorAll('.mapel-cb:checked').length;
             if (exactCount !== null && checkedCount > exactCount) {
                 checkbox.checked = false;
-                alert(`Perhatian: Anda memilih paket ${document.getElementById('minat_program').value}, kuota maksimal hanya ${exactCount} mata pelajaran. Hapus centang mapel lain terlebih dahulu jika ingin mengganti pilihan.`);
+                alert(`Perhatian: Anda memilih paket ${currentProgram}, kuota maksimal hanya ${exactCount} mata pelajaran. Hapus centang mapel lain terlebih dahulu jika ingin mengganti pilihan.`);
             }
             updateMapelBadge(exactCount);
-            updateStandardPricingBox(selectedProgram);
+            if (currentProgram) {
+                updateStandardPricingBox(currentProgram);
+            }
         }
 
         function updateMapelBadge(exactCount) {
@@ -1088,13 +1112,12 @@
                 labelSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
                 labelSpan.classList.toggle('text-stone-400', !selectEl.value);
 
-                menu.innerHTML = '';
-                Array.from(selectEl.options).forEach((opt) => {
+                function appendOptionButton(opt, indented = false) {
                     const item = document.createElement('button');
                     item.type = 'button';
                     item.setAttribute('role', 'option');
                     const isSelected = opt.value === selectEl.value && opt.value !== '';
-                    item.className = `w-full text-left px-4 py-2.5 text-sm font-body transition-colors ${
+                    item.className = `w-full text-left ${indented ? 'pl-6 pr-4' : 'px-4'} py-2.5 text-sm font-body transition-colors ${
                         isSelected
                             ? 'bg-primary text-white font-semibold'
                             : (opt.value === '' ? 'text-stone-400 hover:bg-stone-100' : 'text-void hover:bg-stone-100')
@@ -1108,6 +1131,21 @@
                         selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                     });
                     menu.appendChild(item);
+                }
+
+                menu.innerHTML = '';
+                Array.from(selectEl.children).forEach((child) => {
+                    if (child.tagName === 'OPTGROUP') {
+                        const groupHeader = document.createElement('div');
+                        groupHeader.className = 'px-4 pt-2.5 pb-1 text-[11px] font-headline font-black uppercase tracking-wider text-primary-2 bg-stone-50 border-y border-stone-200 first:border-t-0';
+                        groupHeader.textContent = child.label;
+                        menu.appendChild(groupHeader);
+                        Array.from(child.children).forEach((opt) => {
+                            if (opt.tagName === 'OPTION') appendOptionButton(opt, true);
+                        });
+                    } else if (child.tagName === 'OPTION') {
+                        appendOptionButton(child, false);
+                    }
                 });
             }
 
@@ -1191,7 +1229,7 @@
                     kelasSelect.value = initialKelas;
                     handleKelasChange(true);
                 } else if (initialJenjang) {
-                    const fallbackKelasMap = { 'TK': 'TK A', 'SD': '1 SD', 'SMP': '7 SMP', 'SMA': '10 SMA' };
+                    const fallbackKelasMap = { 'TK': 'TK A', 'SD': 'Kelas 1 SD', 'SMP': 'Kelas 7 SMP', 'SMA': 'Kelas 10 SMA' };
                     if (fallbackKelasMap[initialJenjang]) {
                         kelasSelect.value = fallbackKelasMap[initialJenjang];
                         handleKelasChange(true);
@@ -1216,7 +1254,7 @@
                         return;
                     }
 
-                    if (activeProgram === 'SMA Kelas 12 / UTBK') {
+                    if (activeProgram === 'SMA Kelas 12 / UTBK' || activeProgram.startsWith('SMA 12')) {
                         const checkedCount = document.querySelectorAll('.mapel-cb:checked').length;
                         if (checkedCount < 1) {
                             e.preventDefault();

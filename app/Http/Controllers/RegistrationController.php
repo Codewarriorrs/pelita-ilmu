@@ -41,9 +41,13 @@ class RegistrationController extends Controller
         $isTkOrSd = ($jenjang === 'TK' || $jenjang === 'SD' || $program === 'TK' || str_starts_with($program, 'SD') || str_contains(strtoupper($kelas), 'SD') || str_contains(strtoupper($kelas), 'TK') || str_contains(strtoupper($kelas), 'PAUD'));
 
         if (empty($mapels) && $isTkOrSd) {
-            $mapels = ($jenjang === 'TK' || $program === 'TK' || str_contains(strtoupper($kelas), 'TK'))
-                ? ['Semua Mapel TK (Calistung, Mengaji, B. Inggris)']
-                : ['Semua Mapel Pokok SD (Matematika, IPA, IPS, B. Indonesia, B. Inggris, Tematik)'];
+            if ($jenjang === 'TK' || $program === 'TK' || str_contains(strtoupper($kelas), 'TK')) {
+                $mapels = ['Semua Mapel TK (Calistung, Mengaji, B. Inggris)'];
+            } elseif ($program === 'SD Khusus TKA') {
+                $mapels = ['TKA SD (Matematika, Bahasa Indonesia, Sains)'];
+            } else {
+                $mapels = ['Semua Mapel Pokok SD (Matematika, IPA, IPS, B. Indonesia, B. Inggris, Tematik)'];
+            }
         }
 
         $mapelList = !empty($mapels) && is_array($mapels) 
