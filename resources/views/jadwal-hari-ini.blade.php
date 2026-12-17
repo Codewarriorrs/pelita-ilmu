@@ -94,10 +94,12 @@
                 </p>
             </div>
 
-            <div class="inline-flex flex-wrap items-center gap-2 self-start sm:self-auto max-w-full px-3.5 sm:px-4 py-2 rounded-xl bg-[#0F2624] border border-white/20 text-xs sm:text-sm font-subtitle">
-                <span class="w-2 h-2 rounded-full bg-highlight animate-pulse shrink-0"></span>
-                <span class="text-stone-300">Waktu Semarang:</span>
-                <span id="wib-clock" class="font-headline font-bold text-highlight tabular-nums">{{ $today->format('H:i') }} WIB</span>
+            <div class="inline-flex items-center gap-2 text-sm sm:text-base font-body text-stone-200 self-start sm:self-auto">
+                <svg class="w-4 h-4 text-highlight shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Semarang,</span>
+                <span id="wib-clock" class="font-headline font-bold text-white tabular-nums">{{ $today->format('H:i') }} WIB</span>
             </div>
         </div>
     </section>
