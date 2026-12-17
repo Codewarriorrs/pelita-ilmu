@@ -229,10 +229,56 @@
 
     <div class="po-overview-wrapper">
         <div class="po-toggle-bar">
-            <!-- Baris 1: Judul, Pemilih Bulan & Quick Filter Hari Ini / Bulan Ini / Semua -->
+            <!-- Baris 1: Judul di kiri, Quick Filter + Pemilih Bulan/Tahun di kanan -->
             <div class="po-bar-row">
                 <div class="po-toggle-meta">
                     <span class="po-toggle-title">Kartu Ringkasan</span>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem;">
+                    <!-- Quick Filter Switcher: Hari Ini, Bulan Ini, Tahun Ini, Semua -->
+                    <div class="po-quick-filter-group" title="Ubah Periode Pemasukan">
+                        @php
+                            $namaBulan = [
+                                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                                5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                                9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+                            ];
+                            $modeAktif = $periodeWaktu ?? 'BULAN';
+                            $bulanAktif = $activeBulan ?? null;
+                            $isMonthMode = $modeAktif === 'BULAN' && $bulanAktif !== null;
+                            $isYearMode = $modeAktif === 'TAHUN' || ($modeAktif === 'BULAN' && $bulanAktif === null);
+                        @endphp
+                        <button 
+                            type="button" 
+                            wire:click="setPeriodeFilter('HARI_INI')" 
+                            wire:loading.attr="disabled"
+                            class="po-qf-btn {{ $modeAktif === 'HARI_INI' ? 'po-qf-btn--active' : '' }}">
+                            Hari Ini
+                        </button>
+                        <button 
+                            type="button" 
+                            wire:click="setPeriodeFilter('BULAN')" 
+                            wire:loading.attr="disabled"
+                            class="po-qf-btn {{ $isMonthMode ? 'po-qf-btn--active' : '' }}">
+                            Bulan Ini
+                        </button>
+                        <button 
+                            type="button" 
+                            wire:click="setPeriodeFilter('TAHUN')" 
+                            wire:loading.attr="disabled"
+                            class="po-qf-btn {{ $isYearMode ? 'po-qf-btn--active' : '' }}">
+                            Tahun Ini
+                        </button>
+                        <button 
+                            type="button" 
+                            wire:click="setPeriodeFilter('SEMUA')" 
+                            wire:loading.attr="disabled"
+                            class="po-qf-btn {{ $modeAktif === 'SEMUA' ? 'po-qf-btn--active' : '' }}">
+                            Semua
+                        </button>
+                    </div>
+
                     <div class="po-period-chip">
                         <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" style="margin-right: 0.25rem; flex-shrink: 0;">
                             <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
@@ -241,17 +287,6 @@
                             wire:change="setSpecificMonth($event.target.value)" 
                             title="Pilih Bulan atau Tahun Rekap Pembayaran"
                             style="background: transparent; color: #ffffff; font-size: 0.75rem; font-weight: 800; border: none; outline: none; cursor: pointer; padding: 0.15rem 0.25rem; border-radius: 0.25rem;">
-                            @php
-                                $namaBulan = [
-                                    1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-                                    5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-                                    9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
-                                ];
-                                $modeAktif = $periodeWaktu ?? 'BULAN';
-                                $bulanAktif = $activeBulan ?? null;
-                                $isMonthMode = $modeAktif === 'BULAN' && $bulanAktif !== null;
-                                $isYearMode = $modeAktif === 'TAHUN' || ($modeAktif === 'BULAN' && $bulanAktif === null);
-                            @endphp
                             @if ($modeAktif === 'HARI_INI')
                                 <option value="MODE_HARI_INI" selected style="color: #193836; background: #ffffff;">Hari Ini</option>
                             @elseif ($modeAktif === 'MINGGU_INI')
@@ -277,38 +312,6 @@
                             </optgroup>
                         </select>
                     </div>
-                </div>
-
-                <!-- Quick Filter Switcher: Hari Ini, Bulan Ini, Tahun Ini, Semua -->
-                <div class="po-quick-filter-group" title="Ubah Periode Pemasukan">
-                    <button 
-                        type="button" 
-                        wire:click="setPeriodeFilter('HARI_INI')" 
-                        wire:loading.attr="disabled"
-                        class="po-qf-btn {{ $modeAktif === 'HARI_INI' ? 'po-qf-btn--active' : '' }}">
-                        Hari Ini
-                    </button>
-                    <button 
-                        type="button" 
-                        wire:click="setPeriodeFilter('BULAN')" 
-                        wire:loading.attr="disabled"
-                        class="po-qf-btn {{ $isMonthMode ? 'po-qf-btn--active' : '' }}">
-                        Bulan Ini
-                    </button>
-                    <button 
-                        type="button" 
-                        wire:click="setPeriodeFilter('TAHUN')" 
-                        wire:loading.attr="disabled"
-                        class="po-qf-btn {{ $isYearMode ? 'po-qf-btn--active' : '' }}">
-                        Tahun Ini
-                    </button>
-                    <button 
-                        type="button" 
-                        wire:click="setPeriodeFilter('SEMUA')" 
-                        wire:loading.attr="disabled"
-                        class="po-qf-btn {{ $modeAktif === 'SEMUA' ? 'po-qf-btn--active' : '' }}">
-                        Semua
-                    </button>
                 </div>
             </div>
 
