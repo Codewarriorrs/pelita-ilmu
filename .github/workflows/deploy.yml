@@ -5,61 +5,98 @@ on:
     branches:
       - main
       - dev
+  workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build frontend assets
+        run: |
+          npm ci
+          npm run build
+          tar -czf "pelita-build-${{ github.ref_name }}.tar.gz" -C public build
+
+      - name: Verify VPS SSH responsiveness
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || 22 }}
+        run: |
+          timeout 15 ssh-keyscan -T 10 -p "$SSH_PORT" "$SSH_HOST" > /tmp/vps_host_key || true
+          if [ ! -s /tmp/vps_host_key ]; then
+            echo "::error::SSH handshake failed or timed out on $SSH_HOST:$SSH_PORT (VPS may be frozen or unreachable)."
+            exit 1
+          fi
+
+      - name: Upload built assets to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          timeout: 30s
+          source: "pelita-build-${{ github.ref_name }}.tar.gz"
+          target: "/tmp"
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
           timeout: 30s
-          command_timeout: 8m
+          command_timeout: 5m
           script_stop: true
           script: |
+            set -euo pipefail
+
             if [ "${{ github.ref }}" = "refs/heads/main" ]; then
               TARGET_DIR="/var/www/pelita-ilmu"
               BRANCH="main"
             elif [ "${{ github.ref }}" = "refs/heads/dev" ]; then
               TARGET_DIR="/var/www/pelita-ilmu-dev"
               BRANCH="dev"
+            else
+              echo "Unsupported ref: ${{ github.ref }}"
+              exit 1
             fi
 
-            echo "=========================================="
+            BUILD_ARCHIVE="/tmp/pelita-build-${BRANCH}.tar.gz"
+
             echo "Deploying $BRANCH to $TARGET_DIR..."
-            echo "=========================================="
 
             export COMPOSER_ALLOW_SUPERUSER=1
             cd "$TARGET_DIR"
-
-            echo ">>> [Step 1/7] Git fetch, checkout, reset..."
             sudo -n git fetch origin "$BRANCH"
             sudo -n git checkout "$BRANCH"
             sudo -n git reset --hard "origin/$BRANCH"
 
-            echo ">>> [Step 2/7] Composer install (--no-dev --optimize-autoloader --no-interaction)..."
             sudo -n composer install --no-dev --optimize-autoloader --no-interaction
-
-            echo ">>> [Step 3/7] Frontend npm ci & npm run build..."
-            sudo -n npm ci
-            sudo -n npm run build
-
-            echo ">>> [Step 4/7] Database migrations..."
             sudo -n php artisan migrate --force
 
-            echo ">>> [Step 5/7] Filament assets..."
-            sudo -n php artisan filament:assets
+            sudo -n rm -rf public/build
+            sudo -n mkdir -p public/build
+            sudo -n tar -xzf "$BUILD_ARCHIVE" -C public
+            sudo -n rm -f "$BUILD_ARCHIVE"
+            sudo -n chown -R www-data:www-data public/build
 
-            echo ">>> [Step 6/7] Clear & rebuild caches..."
+            sudo -n php artisan filament:assets
             sudo -n php artisan optimize:clear
             sudo -n php artisan optimize
 
-            echo ">>> [Step 7/7] Set storage & cache permissions..."
             sudo -n chown -R www-data:www-data storage bootstrap/cache
             sudo -n chmod -R 775 storage bootstrap/cache
 
-            echo "Deployment to $TARGET_DIR completed successfully!"
+            echo "Deployment to $TARGET_DIR completed successfully."

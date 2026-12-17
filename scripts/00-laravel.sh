@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/00-laravel.sh
-# Runs automatically on container startup via serversideup/php:8.3-fpm-nginx /etc/entrypoint.d/
+# Runs automatically on container startup via richarvey/nginx-php-fpm RUN_SCRIPTS=1
 
 cd /var/www/html
 
@@ -19,21 +19,27 @@ php artisan view:clear || true
 php artisan event:clear || true
 php artisan filament:clear-cached-components || true
 
-# ── 2. Discover packages & Cache ulang untuk performa production ──────────────
+# ── 2. Discover packages & jalankan migrations sebelum config di-cache ───────
 echo "[deploy] Discovering packages..."
 php artisan package:discover --ansi || true
 
+# Gunakan endpoint direct (non-pooler) untuk DDL migration agar tidak terkenaPgBouncer 25P02
+echo "[deploy] Running database migrations..."
+MIGRATE_HOST="${DB_HOST:-}"
+if [[ "$MIGRATE_HOST" == *"-pooler."* ]]; then
+    MIGRATE_HOST="${MIGRATE_HOST/-pooler./.}"
+fi
+DB_HOST="$MIGRATE_HOST" php artisan migrate --force || echo "[deploy] Warning: migrate failed (database might be waking up), continuing boot..."
+
+# ── 3. Cache ulang untuk performa production (runtime tetap pakai pooler) ────
 echo "[deploy] Caching config, routes, views, filament components..."
 php artisan optimize || echo "[deploy] Warning: optimize failed"
 php artisan filament:optimize || php artisan filament:cache-components || echo "[deploy] Warning: filament optimization failed"
 php artisan icons:cache || echo "[deploy] Warning: icons:cache failed"
 
-# ── 3. Database migrations (safe, migrasikan sessions & semua tabel) ───────────
-echo "[deploy] Running database migrations..."
-php artisan migrate --force || echo "[deploy] Warning: migrate failed (database might be waking up), continuing boot..."
-
 # ── 4. Queue worker (background) ─────────────────────────────────────────────
 echo "[deploy] Starting queue worker in background..."
-php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --daemon >/dev/null 2>&1 &
+mkdir -p /var/www/html/storage/logs
+nohup php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --daemon > /var/www/html/storage/logs/queue.log 2>&1 &
 
 echo "[deploy] Startup script completed. Nginx & PHP-FPM ready."
