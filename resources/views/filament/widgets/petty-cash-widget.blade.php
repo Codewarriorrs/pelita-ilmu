@@ -7,96 +7,96 @@
 @endphp
 
 <x-filament-widgets::widget>
-    <div class="relative rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+    <div style="position: relative; border-radius: 0.75rem; border: 1px solid #e2e8f0; background-color: #ffffff; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);">
         <span data-new-badge="widget_petty_cash"
-              class="new-feature-badge absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow-sm border border-black"
-              style="background-color: #009688; color: #FFE500;">NEW</span>
+              class="new-feature-badge"
+              style="position: absolute; top: -9px; right: 14px;">NEW</span>
 
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="space-y-1">
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700 border border-teal-200">
-                        <x-heroicon-o-wallet class="w-4 h-4" />
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+            <div style="min-width: 0; flex: 1 1 260px;">
+                <div style="display: flex; align-items: center; gap: 0.625rem;">
+                    <span style="display: inline-flex; width: 34px; height: 34px; min-width: 34px; align-items: center; justify-content: center; border-radius: 0.5rem; background-color: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; flex-shrink: 0;">
+                        <x-heroicon-o-wallet style="width: 18px; height: 18px; min-width: 18px; max-width: 18px; flex-shrink: 0;" />
                     </span>
-                    <div>
-                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">
+                    <div style="min-width: 0;">
+                        <h3 style="margin: 0; font-size: 0.875rem; font-weight: 700; color: #0f172a; line-height: 1.3;">
                             Saldo Dompet / Petty Cash Operasional
                         </h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                        <p style="margin: 2px 0 0 0; font-size: 0.75rem; color: #64748b; line-height: 1.4;">
                             Uang kas lapangan yang dipegang admin (terpisah dari pemasukan SPP).
                         </p>
                     </div>
                 </div>
 
-                <div class="pt-2 flex flex-wrap items-baseline gap-3">
-                    <span class="text-2xl font-extrabold tracking-tight text-teal-700 dark:text-teal-400">
+                <div style="padding-top: 0.625rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.75rem;">
+                    <span style="font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; color: #0f766e; line-height: 1.2;">
                         Rp {{ number_format($currentSaldo, 0, ',', '.') }}
                     </span>
                     @if($updatedAt)
-                        <span class="text-xs text-gray-500">
+                        <span style="font-size: 0.75rem; color: #64748b;">
                             Terakhir diperbarui {{ $updatedAt }} WIB{{ $updaterName ? " oleh {$updaterName}" : '' }}
                         </span>
                     @endif
                 </div>
 
                 @if($currentNote)
-                    <p class="text-xs text-gray-600 dark:text-gray-300">
+                    <p style="margin: 0.375rem 0 0 0; font-size: 0.75rem; color: #475569;">
                         Catatan: {{ $currentNote }}
                     </p>
                 @endif
             </div>
 
-            <div class="shrink-0">
+            <div style="flex-shrink: 0;">
                 <button type="button"
                         wire:click="openEditModal"
                         data-dismiss-new-badge="widget_petty_cash"
-                        class="relative inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-teal-800 transition-colors">
-                    <x-heroicon-o-pencil-square class="w-4 h-4" />
+                        style="display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 0.5rem; background-color: #0f766e; padding: 0.55rem 1rem; font-size: 0.75rem; font-weight: 700; color: #ffffff; border: none; cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);">
+                    <x-heroicon-o-pencil-square style="width: 16px; height: 16px; min-width: 16px; max-width: 16px; flex-shrink: 0;" />
                     <span>Sesuaikan Saldo Dompet</span>
                 </button>
             </div>
         </div>
 
         @if($showModal)
-            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-gray-200 dark:bg-gray-900 dark:border-gray-700 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-base font-bold text-gray-900 dark:text-white">Sesuaikan Saldo Petty Cash</h4>
-                        <button type="button" wire:click="$set('showModal', false)" class="text-gray-400 hover:text-gray-600 text-sm font-bold">✕</button>
+            <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background-color: rgba(0, 0, 0, 0.5); padding: 1rem;">
+                <div style="width: 100%; max-width: 28rem; border-radius: 1rem; background-color: #ffffff; padding: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15); border: 1px solid #e2e8f0;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                        <h4 style="margin: 0; font-size: 1rem; font-weight: 700; color: #0f172a;">Sesuaikan Saldo Petty Cash</h4>
+                        <button type="button" wire:click="$set('showModal', false)" style="background: transparent; border: none; color: #94a3b8; font-size: 1rem; font-weight: 700; cursor: pointer;">✕</button>
                     </div>
 
-                    <div class="space-y-3">
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                            <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #334155; margin-bottom: 0.25rem;">
                                 Nominal Uang di Dompet Sekarang (Rp)
                             </label>
                             <input type="number"
                                    wire:model="saldo"
                                    min="0"
                                    step="500"
-                                   class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-teal-600 focus:ring-teal-600 dark:bg-gray-800 dark:border-gray-600 dark:text-white" />
+                                   style="width: 100%; box-sizing: border-box; border-radius: 0.5rem; border: 1px solid #cbd5e1; padding: 0.5rem 0.75rem; font-size: 0.875rem; color: #0f172a;" />
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                            <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #334155; margin-bottom: 0.25rem;">
                                 Catatan / Keperluan Operasional
                             </label>
                             <textarea wire:model="catatan"
                                       rows="2"
                                       placeholder="Contoh: Sisa kas setelah beli spidol & fotokopi modul"
-                                      class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-teal-600 focus:ring-teal-600 dark:bg-gray-800 dark:border-gray-600 dark:text-white"></textarea>
+                                      style="width: 100%; box-sizing: border-box; border-radius: 0.5rem; border: 1px solid #cbd5e1; padding: 0.5rem 0.75rem; font-size: 0.875rem; color: #0f172a;"></textarea>
                         </div>
                     </div>
 
-                    <div class="flex justify-end gap-2 pt-2">
+                    <div style="display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem;">
                         <button type="button"
                                 wire:click="$set('showModal', false)"
-                                class="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                                style="border-radius: 0.5rem; border: 1px solid #cbd5e1; background-color: #ffffff; padding: 0.5rem 1rem; font-size: 0.75rem; font-weight: 600; color: #334155; cursor: pointer;">
                             Batal
                         </button>
                         <button type="button"
                                 wire:click="savePettyCash"
-                                class="rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800">
+                                style="border-radius: 0.5rem; border: none; background-color: #0f766e; padding: 0.5rem 1rem; font-size: 0.75rem; font-weight: 700; color: #ffffff; cursor: pointer;">
                             Simpan Saldo
                         </button>
                     </div>
