@@ -4,16 +4,24 @@ namespace Tests\Feature;
 
 use App\Filament\GlobalSearch\ComprehensiveGlobalSearchProvider;
 use App\Filament\Resources\Kelompoks\Pages\CreateKelompok;
+use App\Filament\Resources\Kelompoks\Pages\ListKelompoks;
 use App\Filament\Resources\MataPelajarans\Pages\CreateMataPelajaran;
+use App\Filament\Resources\PendaftaranResource\Pages\ListPendaftarans;
+use App\Filament\Resources\Siswas\Pages\ListSiswas;
 use App\Filament\Resources\Users\Pages\CreateUser;
+use App\Filament\Resources\Users\Pages\EditUser;
+use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\JadwalKelompok;
 use App\Models\Kelompok;
 use App\Models\MataPelajaran;
 use App\Models\Pendaftaran;
 use App\Models\Siswa;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -310,5 +318,108 @@ class AuthorizationAndDuplicateTest extends TestCase
         $this->actingAs($otherRoleUser);
         $this->get('/behindpelita/notifications/feed')->assertStatus(403);
         $this->get('/behindpelita/pembayarans')->assertStatus(403);
+    }
+
+    public function test_tables_expose_toggleable_data_columns(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(ListPendaftarans::class)
+            ->assertTableColumnExists('kelas', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('program_belajar', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('status_tindak_lanjut', fn ($col): bool => $col->isToggleable());
+
+        Livewire::test(ListSiswas::class)
+            ->assertTableColumnExists('kelompok_list', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('kelas', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('kategori_kelas', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('status_siswa', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('biaya_bulanan', fn ($col): bool => $col->isToggleable());
+
+        Livewire::test(ListKelompoks::class)
+            ->assertTableColumnExists('mapel.nama_mapel', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('jenjang', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('tingkat_kelas', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('jadwal_hari', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('jam_mulai', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('siswa_count', fn ($col): bool => $col->isToggleable());
+    }
+
+    public function test_jadwal_hari_ini_renders_responsively_with_session(): void
+    {
+        $mapel = MataPelajaran::create([
+            'nama_mapel' => 'Matematika Wajib Responsive Test',
+            'jenjang' => 'SMA',
+            'tingkat_kelas' => '12 SMA',
+        ]);
+
+        $kelompok = Kelompok::create([
+            'nama_kelompok' => 'KELAS 12 SMA INTENSIF PAGI',
+            'mapel_id' => $mapel->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => 'SMA',
+            'tingkat_kelas' => '12 SMA',
+            'jadwal_hari' => 'Selasa',
+            'jam_mulai' => '15:30:00',
+            'jam_selesai' => '17:00:00',
+        ]);
+
+        JadwalKelompok::create([
+            'kelompok_id' => $kelompok->id,
+            'tentor_id' => $this->tentorA->id,
+            'tanggal_sesi' => '2026-12-08',
+            'jam_mulai' => '15:30:00',
+            'jam_selesai' => '17:00:00',
+            'ruang_kelas' => 'Ruang Utama 01',
+            'materi_pembahasan' => 'Limit Trigonometri & Turunan',
+            'status_sesi' => 'TERJADWAL',
+        ]);
+
+        $this->get('/jadwal-hari-ini')
+            ->assertOk()
+            ->assertSee('KELAS 12 SMA INTENSIF PAGI')
+            ->assertSee('min-w-0', false)
+            ->assertSee('break-words', false);
+    }
+
+    public function test_admin_can_change_user_password_with_hashing_and_tentor_is_blocked(): void
+    {
+        $this->actingAs($this->admin);
+
+        // Mismatching confirmation must fail
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('ganti_password')->table($this->tentorA), [
+                'new_password' => 'PasswordBaru123!',
+                'new_password_confirmation' => 'TidakCocok123!',
+            ])
+            ->assertHasActionErrors(['new_password_confirmation']);
+
+        // Valid change via ListUsers modal stores hashed password
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('ganti_password')->table($this->tentorA), [
+                'new_password' => 'PasswordBaru123!',
+                'new_password_confirmation' => 'PasswordBaru123!',
+            ])
+            ->assertHasNoActionErrors();
+
+        $freshTentor = $this->tentorA->fresh();
+        $this->assertNotSame('PasswordBaru123!', $freshTentor->password);
+        $this->assertTrue(Hash::check('PasswordBaru123!', $freshTentor->password));
+
+        // Valid change via EditUser header / form also works and hashes safely
+        Livewire::test(EditUser::class, ['record' => $this->tentorA->getKey()])
+            ->fillForm([
+                'password' => 'EditPassAman99!',
+                'password_confirmation' => 'EditPassAman99!',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue(Hash::check('EditPassAman99!', $this->tentorA->fresh()->password));
+
+        // Non-admin (Tentor) cannot access User resource or change passwords
+        $this->actingAs($this->tentorA);
+        $this->get('/behindpelita/users')->assertStatus(403);
+        $this->assertFalse($this->tentorA->can('update', $this->tentorB));
     }
 }

@@ -22,10 +22,10 @@ class RekapPresensiMatrix extends Page
     protected static ?string $navigationLabel = 'Rekap Presensi';
     protected string $view = 'filament.pages.rekap-presensi-matrix';
 
-    public int $bulan;
-    public int $tahun;
+    public int|string|null $bulan = null;
+    public int|string|null $tahun = null;
     public ?string $jenjang = 'ALL';
-    public ?int $kelompokId = null;
+    public int|string|null $kelompokId = null;
     public ?string $jenjangKelas = null;
     public string $searchSiswa = '';
 
@@ -46,6 +46,17 @@ class RekapPresensiMatrix extends Page
         return $user && ($user->isAdmin() || $user->isTentor());
     }
 
+    public function boot(): void
+    {
+        if (! is_numeric($this->bulan) || (int) $this->bulan < 1 || (int) $this->bulan > 12) {
+            $this->bulan = (int) date('m');
+        }
+
+        if (! is_numeric($this->tahun) || (int) $this->tahun < 2000 || (int) $this->tahun > 2100) {
+            $this->tahun = (int) date('Y');
+        }
+    }
+
     public function mount(): void
     {
         $this->bulan = (int) date('m');
@@ -58,20 +69,25 @@ class RekapPresensiMatrix extends Page
         $this->resetPage();
     }
 
-    public function updatedKelompokId(): void
+    public function updatedKelompokId(mixed $value = null): void
     {
+        $this->kelompokId = (filled($value) && is_numeric($value)) ? (int) $value : null;
         $this->resetPage();
     }
 
-    public function updatedBulan(): void
+    public function updatedBulan(mixed $value = null): void
     {
-        $this->bulan = max(1, min(12, (int) $this->bulan));
+        $this->bulan = is_numeric($value)
+            ? max(1, min(12, (int) $value))
+            : (int) date('m');
         $this->resetPage();
     }
 
-    public function updatedTahun(): void
+    public function updatedTahun(mixed $value = null): void
     {
-        $this->tahun = max(2020, min(2035, (int) $this->tahun));
+        $this->tahun = is_numeric($value)
+            ? max(2000, min(2100, (int) $value))
+            : (int) date('Y');
         $this->resetPage();
     }
 
@@ -85,10 +101,50 @@ class RekapPresensiMatrix extends Page
         $this->resetPage();
     }
 
+    /**
+     * Daftar pilihan tahun relevan berdasarkan data sesi jadwal & rentang aktif.
+     *
+     * @return array<int, string>
+     */
+    public function getTahunOptions(): array
+    {
+        $years = [];
+        $currentYear = (int) now()->year;
+
+        for ($y = $currentYear - 2; $y <= $currentYear + 1; $y++) {
+            $years[$y] = (string) $y;
+        }
+
+        $minDate = JadwalKelompok::query()->min('tanggal_sesi');
+        $maxDate = JadwalKelompok::query()->max('tanggal_sesi');
+
+        if ($minDate && $maxDate) {
+            $minYear = max(2000, (int) Carbon::parse($minDate)->year);
+            $maxYear = min(2100, (int) Carbon::parse($maxDate)->year);
+
+            for ($y = $minYear; $y <= $maxYear; $y++) {
+                $years[$y] = (string) $y;
+            }
+        }
+
+        if (is_numeric($this->tahun) && (int) $this->tahun >= 2000 && (int) $this->tahun <= 2100) {
+            $selectedYear = (int) $this->tahun;
+            $years[$selectedYear] = (string) $selectedYear;
+        }
+
+        ksort($years);
+
+        return $years;
+    }
+
     protected function getSafePeriod(): array
     {
-        $bulan = ($this->bulan >= 1 && $this->bulan <= 12) ? $this->bulan : (int) now()->month;
-        $tahun = ($this->tahun >= 2020 && $this->tahun <= 2035) ? $this->tahun : (int) now()->year;
+        $bulan = (is_numeric($this->bulan) && (int) $this->bulan >= 1 && (int) $this->bulan <= 12)
+            ? (int) $this->bulan
+            : (int) now()->month;
+        $tahun = (is_numeric($this->tahun) && (int) $this->tahun >= 2000 && (int) $this->tahun <= 2100)
+            ? (int) $this->tahun
+            : (int) now()->year;
 
         return [$bulan, $tahun];
     }
@@ -250,9 +306,14 @@ class RekapPresensiMatrix extends Page
         }
         $allKelompoks = $allKelompoksQuery->orderBy('nama_kelompok')->get();
 
-        if ($this->kelompokId && ! $allKelompoks->pluck('id')->contains($this->kelompokId)) {
-            $this->kelompokId = null;
+        $kelompokId = (filled($this->kelompokId) && is_numeric($this->kelompokId))
+            ? (int) $this->kelompokId
+            : null;
+
+        if ($kelompokId !== null && ! $allKelompoks->pluck('id')->contains($kelompokId)) {
+            $kelompokId = null;
         }
+        $this->kelompokId = $kelompokId;
 
         $startDate = Carbon::createFromDate($tahun, $bulan, 1)->startOfMonth()->toDateString();
         $endDate = Carbon::createFromDate($tahun, $bulan, 1)->endOfMonth()->toDateString();
@@ -260,8 +321,8 @@ class RekapPresensiMatrix extends Page
         $jadwalQuery = JadwalKelompok::with(['kelompok.mapel', 'tentor'])
             ->whereBetween('tanggal_sesi', [$startDate, $endDate]);
 
-        if ($this->kelompokId) {
-            $jadwalQuery->where('kelompok_id', $this->kelompokId);
+        if ($kelompokId !== null) {
+            $jadwalQuery->where('kelompok_id', $kelompokId);
         } elseif ($this->jenjang && $this->jenjang !== 'ALL') {
             $jadwalQuery->whereHas('kelompok', function ($q) {
                 $this->filterKelompokByJenjang($q, $this->jenjang);
@@ -276,7 +337,7 @@ class RekapPresensiMatrix extends Page
         foreach ($jadwals as $jadwal) {
             $colKey = $jadwal->kelompok?->mapel_id ?? ('kelompok_' . $jadwal->kelompok_id);
             if (! isset($mapelList[$colKey])) {
-                $colName = $this->kelompokId
+                $colName = $kelompokId !== null
                     ? ($jadwal->kelompok?->mapel?->nama_mapel ?? $jadwal->kelompok?->nama_kelompok ?? 'Kelompok')
                     : ($jadwal->kelompok?->mapel?->nama_mapel ?? $jadwal->kelompok?->nama_kelompok ?? 'Mapel');
 
@@ -299,10 +360,10 @@ class RekapPresensiMatrix extends Page
 
         $allJadwalIds = $jadwals->pluck('id')->all();
 
-        if ($this->kelompokId) {
-            $siswaQuery->where(function (Builder $q) use ($allJadwalIds): void {
-                $q->whereHas('kelompok', function ($kq) {
-                    $kq->where('kelompok.id', $this->kelompokId);
+        if ($kelompokId !== null) {
+            $siswaQuery->where(function (Builder $q) use ($allJadwalIds, $kelompokId): void {
+                $q->whereHas('kelompok', function ($kq) use ($kelompokId) {
+                    $kq->where('kelompok.id', $kelompokId);
                 });
 
                 if (! empty($allJadwalIds)) {

@@ -73,6 +73,7 @@
         <span class="text-xs font-bold text-highlight uppercase tracking-wider block mb-1">Navigasi Pelita Ilmu</span>
         <a href="{{ route('home') }}" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Beranda</a>
         <a href="{{ route('home') }}#program" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Program</a>
+        <a href="{{ route('jadwal.hari-ini') }}" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Jadwal Hari Ini</a>
         <a href="{{ route('pendaftaran') }}" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-highlight">Pendaftaran</a>
         <a href="{{ route('home') }}#kontak" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Kontak</a>
         <button type="button" onclick="toggleMobileMenu()" class="mt-2 py-2.5 px-4 bg-highlight text-void font-headline font-black rounded-xl text-xs uppercase tracking-wider shadow-sm hover:bg-yellow-400 transition-all">

@@ -154,7 +154,8 @@ class KelompokResource extends Resource
 
                 TextColumn::make('mapel.nama_mapel')
                     ->label('Mata Pelajaran')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('jenjang')
                     ->label('Jenjang')
@@ -166,25 +167,30 @@ class KelompokResource extends Resource
                         'SMA' => 'success',
                         default => 'gray',
                     })
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('tingkat_kelas')
                     ->label('Kelas')
                     ->default('-')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('jadwal_hari')
-                    ->label('Hari'),
+                    ->label('Hari')
+                    ->toggleable(),
 
                 TextColumn::make('jam_mulai')
                     ->label('Jam')
-                    ->formatStateUsing(fn ($record) => substr($record->jam_mulai, 0, 5) . ' - ' . substr($record->jam_selesai, 0, 5)),
+                    ->formatStateUsing(fn ($record) => substr($record->jam_mulai, 0, 5) . ' - ' . substr($record->jam_selesai, 0, 5))
+                    ->toggleable(),
 
                 // Menghitung jumlah siswa dalam kelompok
                 TextColumn::make('siswa_count')
                     ->counts('siswa')
                     ->label('Jml Siswa')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('jenjang')

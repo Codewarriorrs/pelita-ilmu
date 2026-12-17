@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Siswas;
 
 use App\Filament\Resources\Siswas\Pages;
+use App\Models\Kelompok;
 use App\Models\Siswa;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -18,6 +19,7 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -90,12 +92,16 @@ class SiswaResource extends Resource
                     }),
                 TextInput::make('kelas')
                     ->label('Kelas Siswa')
-                    ->placeholder('Contoh: 8 SMP / 5 SD / 10'),
+                    ->placeholder('Contoh: 8 SMP / 5 SD / 10')
+                    ->live(debounce: 300)
+                    ->afterStateUpdated(fn (Get $get, Set $set) => self::pruneMismatchedKelompokSelection($get, $set)),
                 TextInput::make('asal_sekolah')
                     ->label('Asal Sekolah'),
                 TextInput::make('kategori_kelas')
                     ->label('Program / Jenjang')
-                    ->placeholder('Contoh: Reguler / SMP 3 Mapel'),
+                    ->placeholder('Contoh: Reguler / SMP 3 Mapel')
+                    ->live(debounce: 300)
+                    ->afterStateUpdated(fn (Get $get, Set $set) => self::pruneMismatchedKelompokSelection($get, $set)),
                 Select::make('tipe_belajar')
                     ->label('Tipe Belajar')
                     ->options([
@@ -204,18 +210,76 @@ class SiswaResource extends Resource
                     ->columnSpanFull(),
                 Select::make('kelompok')
                     ->label('Ubah / Tempatkan Kelompok Belajar')
-                    ->relationship('kelompok', 'nama_kelompok')
+                    ->relationship(
+                        name: 'kelompok',
+                        titleAttribute: 'nama_kelompok',
+                        modifyQueryUsing: function (Builder $query, Get $get, ?Siswa $record): Builder {
+                            $kelas = $get('kelas') ?? $record?->kelas;
+                            $kategori = $get('kategori_kelas') ?? $record?->kategori_kelas;
+                            $matchingIds = Kelompok::matchingIdsForClass($kelas, $kategori);
+
+                            if (empty($matchingIds)) {
+                                return $query->whereRaw('1 = 0');
+                            }
+
+                            return $query->whereIn('kelompok.id', $matchingIds);
+                        },
+                    )
                     ->multiple()
                     ->preload()
                     ->searchable()
                     ->columnSpanFull()
-                    ->helperText('Pilih kelompok belajar yang diikuti oleh siswa.')
+                    ->rule(fn (Get $get, ?Siswa $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                        if (! is_array($value) || empty($value)) {
+                            return;
+                        }
+
+                        $kelas = $get('kelas') ?? $record?->kelas;
+                        $kategori = $get('kategori_kelas') ?? $record?->kategori_kelas;
+                        $allowedIds = Kelompok::matchingIdsForClass($kelas, $kategori);
+                        $invalidIds = array_values(array_filter(
+                            array_map('intval', $value),
+                            fn (int $id): bool => ! in_array($id, $allowedIds, true)
+                        ));
+
+                        if (! empty($invalidIds)) {
+                            $names = Kelompok::query()->whereIn('id', $invalidIds)->pluck('nama_kelompok')->implode(', ');
+                            $fail("Kelompok belajar ({$names}) tidak sesuai dengan jenjang atau tingkat kelas siswa.");
+                        }
+                    })
+                    ->helperText(function (Get $get, ?Siswa $record): string {
+                        $kelas = $get('kelas') ?? $record?->kelas;
+                        $kategori = $get('kategori_kelas') ?? $record?->kategori_kelas;
+                        $scope = Kelompok::resolveClassScope($kelas, $kategori);
+
+                        if ($scope['jenjang'] === null && $scope['tingkat'] === null) {
+                            return 'Isi Kelas Siswa / Program (Jenjang) terlebih dahulu agar kelompok belajar yang sesuai dapat ditampilkan.';
+                        }
+
+                        return 'Menampilkan hanya kelompok belajar yang sesuai dengan jenjang dan tingkat kelas siswa.';
+                    })
                     ->visible(fn () => auth()->user()?->isAdmin() ?? false),
                 Textarea::make('keterangan')
                     ->label('Keterangan')
                     ->placeholder('Catatan atau keterangan khusus siswa')
                     ->columnSpanFull(),
             ]);
+    }
+
+    protected static function pruneMismatchedKelompokSelection(Get $get, Set $set): void
+    {
+        $selected = $get('kelompok');
+        if (! is_array($selected) || empty($selected)) {
+            return;
+        }
+
+        $allowedIds = Kelompok::matchingIdsForClass($get('kelas'), $get('kategori_kelas'));
+        $filtered = array_values(array_filter(
+            $selected,
+            fn ($id): bool => in_array((int) $id, $allowedIds, true)
+        ));
+
+        $set('kelompok', $filtered);
     }
 
     public static function table(Table $table): Table
@@ -231,6 +295,7 @@ class SiswaResource extends Resource
                     ->weight('bold'),
                 TextColumn::make('kelompok_list')
                     ->label('Kelompok Belajar')
+                    ->toggleable()
                     ->state(function (Siswa $record): \Illuminate\Support\HtmlString {
                         $kelompoks = $record->kelompok;
                         $count = $kelompoks->count();
@@ -265,13 +330,16 @@ class SiswaResource extends Resource
                     ->label('Kelas')
                     ->badge()
                     ->color('primary')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('kategori_kelas')
                     ->label('Program')
                     ->sortable()
-                    ->limit(25),
+                    ->limit(25)
+                    ->toggleable(),
                 TextColumn::make('tipe_belajar')
-                    ->label('Tipe'),
+                    ->label('Tipe')
+                    ->toggleable(),
                 TextColumn::make('status_siswa')
                     ->label('Status')
                     ->formatStateUsing(fn (string $state): string => match ($state) {
@@ -281,14 +349,17 @@ class SiswaResource extends Resource
                         'NONAKTIF' => '🔴 NONAKTIF',
                         default => $state,
                     })
-                    ->weight('extrabold'),
+                    ->weight('extrabold')
+                    ->toggleable(),
                 TextColumn::make('no_telp_ortu')
                     ->label('WhatsApp Ortu')
-                    ->icon('heroicon-m-phone'),
+                    ->icon('heroicon-m-phone')
+                    ->toggleable(),
                 TextColumn::make('biaya_bulanan')
                     ->label('Biaya/Bln')
                     ->money('IDR', locale: 'id')
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? false),
+                    ->visible(fn () => auth()->user()?->isAdmin() ?? false)
+                    ->toggleable(),
                 TextColumn::make('keterangan')
                     ->label('Keterangan')
                     ->limit(25)

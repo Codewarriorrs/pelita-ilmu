@@ -8,6 +8,8 @@ use App\Filament\Resources\JadwalKelompoks\Pages\ListJadwalKelompoks;
 use App\Filament\Resources\Ruangans\Pages\CreateRuangan;
 use App\Filament\Resources\Ruangans\Pages\EditRuangan;
 use App\Filament\Resources\Ruangans\Pages\ListRuangans;
+use App\Filament\Resources\Siswas\Pages\CreateSiswa;
+use App\Filament\Resources\Siswas\Pages\EditSiswa;
 use App\Models\DetailPresensi;
 use App\Models\JadwalKelompok;
 use App\Models\Kelompok;
@@ -464,5 +466,137 @@ class PresensiAndJadwalTest extends TestCase
         $dataB = $matrixKelompokB->instance()->getMatrixData(paginate: false);
         $this->assertCount(1, $dataB['siswas']);
         $this->assertSame('HADIR', $dataB['presensis'][$this->siswaA->id][$jadwal2->id] ?? null);
+    }
+
+    public function test_siswa_form_filters_kelompok_by_kelas_and_rejects_mismatched_kelompok_on_save(): void
+    {
+        $this->actingAs($this->admin);
+
+        $mapelSd = MataPelajaran::create([
+            'nama_mapel' => 'Tematik 4 SD Test',
+            'jenjang' => 'SD',
+            'tingkat_kelas' => 'Kelas 4 SD',
+        ]);
+
+        $kelompokSd = Kelompok::create([
+            'nama_kelompok' => 'KELAS 4 SD REGULER TEST',
+            'mapel_id' => $mapelSd->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => 'SD',
+            'tingkat_kelas' => 'Kelas 4 SD',
+            'jadwal_hari' => 'Senin',
+            'jam_mulai' => '15:00:00',
+            'jam_selesai' => '16:30:00',
+        ]);
+
+        $siswaSd = Siswa::create([
+            'nama_lengkap' => 'Siswa Kelas 4 SD Filter Test',
+            'asal_sekolah' => 'SDN 1 Filter',
+            'kelas' => 'Kelas 4 SD',
+            'kategori_kelas' => 'Reguler',
+            'tipe_belajar' => 'KELOMPOK',
+            'tipe_jatuh_tempo' => 'AWAL BULAN',
+            'status_siswa' => 'AKTIF',
+            'tanggal_daftar' => '2026-10-01',
+            'biaya_bulanan' => 195000,
+        ]);
+
+        $this->assertContains($kelompokSd->id, Kelompok::matchingIdsForClass('Kelas 4 SD', 'Reguler'));
+        $this->assertNotContains($this->kelompokA->id, Kelompok::matchingIdsForClass('Kelas 4 SD', 'Reguler'));
+
+        // Mismatched group (8 SMP assigned to 4 SD student) must be rejected on save
+        Livewire::test(EditSiswa::class, ['record' => $siswaSd->getKey()])
+            ->set('data.kelompok', [$this->kelompokA->id])
+            ->call('save')
+            ->assertHasFormErrors(['kelompok']);
+
+        $this->assertDatabaseMissing('pemetaan_kelompok', [
+            'siswa_id' => $siswaSd->id,
+            'kelompok_id' => $this->kelompokA->id,
+        ]);
+
+        // Matching group (4 SD assigned to 4 SD student) succeeds
+        Livewire::test(EditSiswa::class, ['record' => $siswaSd->getKey()])
+            ->set('data.kelompok', [$kelompokSd->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('pemetaan_kelompok', [
+            'siswa_id' => $siswaSd->id,
+            'kelompok_id' => $kelompokSd->id,
+        ]);
+
+        // Dynamic reactive update on CreateSiswa when kelas changes from 4 SD to 8 SMP
+        $create = Livewire::test(CreateSiswa::class)
+            ->fillForm([
+                'nama_lengkap' => 'Siswa Baru Reaktif Test',
+                'kelas' => 'Kelas 4 SD',
+                'kategori_kelas' => 'Reguler',
+                'kelompok' => [$kelompokSd->id],
+                'tipe_belajar' => 'KELOMPOK',
+                'tipe_jatuh_tempo' => 'AWAL BULAN',
+                'status_siswa' => 'AKTIF',
+            ])
+            ->set('data.kelas', 'Kelas 8 SMP');
+
+        $this->assertSame([], $create->get('data.kelompok'));
+    }
+
+    public function test_rekap_presensi_matrix_tahun_dropdown_and_kelompok_filter(): void
+    {
+        $this->actingAs($this->admin);
+
+        $siswaB = Siswa::create([
+            'nama_lengkap' => 'Siswa Kelompok B Filter Matrix',
+            'asal_sekolah' => 'SMPN 9 Test',
+            'kelas' => '8 SMP',
+            'kategori_kelas' => 'Reguler',
+            'tipe_belajar' => 'KELOMPOK',
+            'tipe_jatuh_tempo' => 'AWAL BULAN',
+            'status_siswa' => 'AKTIF',
+            'tanggal_daftar' => '2025-09-01',
+            'biaya_bulanan' => 240000,
+        ]);
+        $this->kelompokB->siswa()->attach($siswaB->id);
+
+        $jadwal2025 = JadwalKelompok::create([
+            'kelompok_id' => $this->kelompokB->id,
+            'tanggal_sesi' => '2025-11-12',
+            'jam_mulai' => '15:30:00',
+            'jam_selesai' => '17:00:00',
+            'status_sesi' => 'SELESAI',
+        ]);
+
+        DetailPresensi::create([
+            'jadwal_id' => $jadwal2025->id,
+            'siswa_id' => $siswaB->id,
+            'status_kehadiran' => 'HADIR',
+        ]);
+
+        $matrix = Livewire::test(RekapPresensiMatrix::class)
+            ->assertOk()
+            ->assertSeeHtml('<select wire:model.live="tahun" class="rp-select">')
+            ->assertSeeHtml('<select wire:model.live="kelompokId" class="rp-select">')
+            ->assertDontSeeHtml('type="number" wire:model.live.debounce.400ms="tahun"')
+            ->assertSeeHtml('value="2025"')
+            ->set('tahun', '')
+            ->assertOk()
+            ->set('tahun', '2025')
+            ->set('bulan', '11')
+            ->set('kelompokId', (string) $this->kelompokB->id)
+            ->assertOk();
+
+        $filteredB = $matrix->instance()->getMatrixData(paginate: false);
+        $this->assertTrue($filteredB['siswas']->contains('id', $siswaB->id));
+        $this->assertFalse($filteredB['siswas']->contains('id', $this->siswaA->id));
+
+        // Ganti kembali ke Semua Kelompok dan tahun 2026
+        $matrix->set('kelompokId', '')
+            ->set('tahun', '2026')
+            ->set('bulan', '12')
+            ->assertOk();
+
+        $all2026 = $matrix->instance()->getMatrixData(paginate: false);
+        $this->assertTrue($all2026['siswas']->contains('id', $this->siswaA->id));
     }
 }

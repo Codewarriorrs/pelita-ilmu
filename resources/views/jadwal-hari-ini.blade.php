@@ -83,10 +83,10 @@
         });
     @endphp
 
-    <section class="bg-[#193836] text-white pt-10 pb-14 lg:pt-12 lg:pb-16 border-b-2 border-black">
+    <section class="bg-[#193836] text-white pt-10 pb-14 lg:pt-12 lg:pb-16 border-b-2 border-black overflow-x-clip">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-            <div>
-                <h1 class="text-3xl sm:text-4xl lg:text-[2.5rem] font-headline font-extrabold text-white tracking-tight leading-tight">
+            <div class="min-w-0">
+                <h1 class="text-2xl sm:text-4xl lg:text-[2.5rem] font-headline font-extrabold text-white tracking-tight leading-tight break-words">
                     Jadwal Sesi Hari Ini
                 </h1>
                 <p class="text-stone-200 text-sm sm:text-base mt-2 font-body">
@@ -94,15 +94,15 @@
                 </p>
             </div>
 
-            <div class="inline-flex items-center gap-2.5 self-start sm:self-auto px-4 py-2 rounded-xl bg-[#0F2624] border border-white/20 text-sm font-subtitle">
-                <span class="w-2 h-2 rounded-full bg-highlight animate-pulse"></span>
+            <div class="inline-flex flex-wrap items-center gap-2 self-start sm:self-auto max-w-full px-3.5 sm:px-4 py-2 rounded-xl bg-[#0F2624] border border-white/20 text-xs sm:text-sm font-subtitle">
+                <span class="w-2 h-2 rounded-full bg-highlight animate-pulse shrink-0"></span>
                 <span class="text-stone-300">Waktu Semarang:</span>
                 <span id="wib-clock" class="font-headline font-bold text-highlight tabular-nums">{{ $today->format('H:i') }} WIB</span>
             </div>
         </div>
     </section>
 
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 -mt-7 relative z-20 pb-24">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 -mt-7 relative z-20 pb-24 overflow-x-clip">
         @if ($preparedSessions->isEmpty())
             <div class="bg-white border-2 border-black rounded-2xl p-8 sm:p-12 text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
                 <div class="mx-auto w-14 h-14 rounded-2xl bg-canvas border-2 border-black flex items-center justify-center text-[#193836] mb-4">
@@ -130,16 +130,16 @@
             <div class="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] mb-8 space-y-4">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status sesi">
-                        <button type="button" data-filter="all" aria-pressed="true" class="schedule-filter-btn px-3.5 py-2 rounded-xl text-xs font-headline font-bold border-2 border-black bg-[#193836] text-highlight transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                        <button type="button" data-filter="all" aria-pressed="true" class="schedule-filter-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-headline font-bold border-2 border-black bg-[#193836] text-highlight transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                             Semua <span class="ml-1 tabular-nums opacity-90">({{ $totalCount }})</span>
                         </button>
-                        <button type="button" data-filter="berlangsung" aria-pressed="false" class="schedule-filter-btn px-3.5 py-2 rounded-xl text-xs font-headline font-bold border-2 border-black bg-stone-100 text-void hover:bg-stone-200 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                        <button type="button" data-filter="berlangsung" aria-pressed="false" class="schedule-filter-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-headline font-bold border-2 border-black bg-stone-100 text-void hover:bg-stone-200 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                             Berlangsung <span class="ml-1 tabular-nums opacity-80">({{ $liveCount }})</span>
                         </button>
-                        <button type="button" data-filter="terjadwal" aria-pressed="false" class="schedule-filter-btn px-3.5 py-2 rounded-xl text-xs font-headline font-bold border-2 border-black bg-stone-100 text-void hover:bg-stone-200 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                        <button type="button" data-filter="terjadwal" aria-pressed="false" class="schedule-filter-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-headline font-bold border-2 border-black bg-stone-100 text-void hover:bg-stone-200 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                             Terjadwal <span class="ml-1 tabular-nums opacity-80">({{ $upcomingCount }})</span>
                         </button>
-                        <button type="button" data-filter="selesai" aria-pressed="false" class="schedule-filter-btn px-3.5 py-2 rounded-xl text-xs font-headline font-bold border-2 border-black bg-stone-100 text-void hover:bg-stone-200 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                        <button type="button" data-filter="selesai" aria-pressed="false" class="schedule-filter-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-headline font-bold border-2 border-black bg-stone-100 text-void hover:bg-stone-200 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                             Selesai <span class="ml-1 tabular-nums opacity-80">({{ $doneCount }})</span>
                         </button>
                     </div>
@@ -186,13 +186,13 @@
                         </div>
 
                         <!-- Kartu Sesi -->
-                        <article class="flex-1 bg-white border-2 border-black rounded-2xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-transform duration-200 hover:-translate-y-0.5 {{ $sesi->isLive ? 'ring-2 ring-emerald-500/35' : '' }}">
+                        <article class="flex-1 min-w-0 bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-transform duration-200 hover:-translate-y-0.5 {{ $sesi->isLive ? 'ring-2 ring-emerald-500/35' : '' }}">
                             <div class="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-stone-200">
-                                <div>
-                                    <h2 class="font-headline text-lg sm:text-xl font-extrabold text-[#193836] leading-snug">
+                                <div class="min-w-0 flex-1">
+                                    <h2 class="font-headline text-base sm:text-xl font-extrabold text-[#193836] leading-snug break-words">
                                         {{ $sesi->namaKelompok }}
                                     </h2>
-                                    <p class="font-subtitle text-xs sm:text-sm font-bold text-[#00695C] mt-0.5">
+                                    <p class="font-subtitle text-xs sm:text-sm font-bold text-[#00695C] mt-0.5 break-words">
                                         {{ $sesi->namaMapel }}
                                         @if ($sesi->jenjang || $sesi->tingkat)
                                             <span class="text-stone-400 font-normal mx-1">·</span>
@@ -201,40 +201,40 @@
                                     </p>
                                 </div>
 
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-headline font-bold {{ $sesi->statusColors['bg'] }} {{ $sesi->statusColors['text'] }}">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-headline font-bold shrink-0 whitespace-nowrap {{ $sesi->statusColors['bg'] }} {{ $sesi->statusColors['text'] }}">
                                     <span class="w-2 h-2 rounded-full inline-block {{ $sesi->isLive ? 'animate-pulse' : '' }}" style="background-color: {{ $sesi->statusColors['dot'] }};"></span>
                                     {{ $sesi->statusLabel }}
                                 </span>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3.5 text-xs sm:text-sm font-body text-stone-700">
-                                <div class="flex items-start gap-2.5">
+                                <div class="flex items-start gap-2.5 min-w-0">
                                     <svg class="w-4 h-4 text-[#009688] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                                     </svg>
-                                    <div>
+                                    <div class="min-w-0">
                                         <span class="block text-[11px] font-subtitle font-bold uppercase tracking-wider text-stone-500">Ruang Kelas</span>
-                                        <span class="font-semibold text-void">{{ $sesi->ruang }}</span>
+                                        <span class="font-semibold text-void break-words">{{ $sesi->ruang }}</span>
                                     </div>
                                 </div>
 
-                                <div class="flex items-start gap-2.5">
+                                <div class="flex items-start gap-2.5 min-w-0">
                                     <svg class="w-4 h-4 text-[#009688] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                                     </svg>
-                                    <div>
+                                    <div class="min-w-0">
                                         <span class="block text-[11px] font-subtitle font-bold uppercase tracking-wider text-stone-500">Materi Pembahasan</span>
-                                        <span class="font-semibold text-void">{{ $sesi->materi }}</span>
+                                        <span class="font-semibold text-void break-words">{{ $sesi->materi }}</span>
                                     </div>
                                 </div>
 
-                                <div class="flex items-start gap-2.5">
+                                <div class="flex items-start gap-2.5 min-w-0">
                                     <svg class="w-4 h-4 text-[#009688] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                     </svg>
-                                    <div>
+                                    <div class="min-w-0">
                                         <span class="block text-[11px] font-subtitle font-bold uppercase tracking-wider text-stone-500">Pengajar</span>
-                                        <span class="font-semibold text-void">{{ $sesi->tentorName }}</span>
+                                        <span class="font-semibold text-void break-words">{{ $sesi->tentorName }}</span>
                                     </div>
                                 </div>
                             </div>

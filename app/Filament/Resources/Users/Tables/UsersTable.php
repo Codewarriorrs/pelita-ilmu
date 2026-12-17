@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Resources\Users\UserResource;
 use App\Models\ActivityLog;
 use App\Models\PasswordResetRequest;
 use App\Models\User;
@@ -75,6 +76,7 @@ class UsersTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                UserResource::makeChangePasswordAction(),
                 Action::make('izinkan_ubah_password')
                     ->label('Izinkan Ubah Password')
                     ->icon('heroicon-o-key')

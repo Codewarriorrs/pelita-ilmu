@@ -200,7 +200,8 @@ class PendaftaranResource extends Resource
                         return $html;
                     })
                     ->searchable(['kelas', 'kategori_kelas'])
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('program_belajar')
                     ->label('Program Belajar')
@@ -232,7 +233,8 @@ class PendaftaranResource extends Resource
                         return $html;
                     })
                     ->wrap()
-                    ->searchable(['program_belajar', 'minat_program']),
+                    ->searchable(['program_belajar', 'minat_program'])
+                    ->toggleable(),
 
                 TextColumn::make('status_tindak_lanjut')
                     ->label('Status & Tanggal')
@@ -263,7 +265,8 @@ class PendaftaranResource extends Resource
                         $html .= '</div>';
                         return $html;
                     })
-                    ->sortable(['tanggal_masuk']),
+                    ->sortable(['tanggal_masuk'])
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('status_tindak_lanjut')
