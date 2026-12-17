@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PembayaranResource\Pages;
 
 use App\Filament\Resources\PembayaranResource;
 use App\Filament\Resources\PembayaranResource\Widgets\PembayaranOverviewWidget;
+use App\Filament\Widgets\PettyCashWidget;
 use Filament\Actions\CreateAction;
 use Filament\Pages\Concerns\ExposesTableToWidgets;
 use Filament\Resources\Pages\ListRecords;
@@ -30,6 +31,10 @@ class ListPembayarans extends ListRecords
             $this->tableFilters['periode_waktu']['value'] = 'BULAN';
             $this->tableFilters['untuk_bulan']['value'] = (int) now()->month;
             $this->tableFilters['untuk_tahun']['value'] = (int) now()->year;
+        } elseif ($mode === 'TAHUN') {
+            $this->tableFilters['periode_waktu']['value'] = 'TAHUN';
+            $this->tableFilters['untuk_bulan']['value'] = 'ALL';
+            $this->tableFilters['untuk_tahun']['value'] = (int) now()->year;
         } elseif ($mode === 'SEMUA') {
             $this->tableFilters['periode_waktu']['value'] = 'SEMUA';
             $this->tableFilters['untuk_bulan']['value'] = 'ALL';
@@ -46,6 +51,16 @@ class ListPembayarans extends ListRecords
         if ($tahun) {
             $this->tableFilters['untuk_tahun']['value'] = (int) $tahun;
         }
+
+        $this->updatedTableFilters();
+    }
+
+    #[\Livewire\Attributes\On('set-specific-year')]
+    public function handleSetSpecificYear(int|string $tahun): void
+    {
+        $this->tableFilters['periode_waktu']['value'] = 'TAHUN';
+        $this->tableFilters['untuk_bulan']['value'] = 'ALL';
+        $this->tableFilters['untuk_tahun']['value'] = (int) $tahun;
 
         $this->updatedTableFilters();
     }
@@ -71,7 +86,7 @@ class ListPembayarans extends ListRecords
             || str_starts_with((string) $key, 'untuk_bulan')
             || ($key === null && $bulan !== $this->lastSyncedBulan);
 
-        if ($periodeChanged && in_array($periode, ['HARI_INI', 'MINGGU_INI', 'SEMUA'], true)) {
+        if ($periodeChanged && in_array($periode, ['HARI_INI', 'MINGGU_INI', 'TAHUN', 'SEMUA'], true)) {
             $this->tableFilters['untuk_bulan']['value'] = 'ALL';
         } elseif ($bulanChanged && is_numeric($bulan) && (int) $bulan >= 1 && (int) $bulan <= 12) {
             $this->tableFilters['periode_waktu']['value'] = 'BULAN';
@@ -98,7 +113,7 @@ class ListPembayarans extends ListRecords
     {
         $value = $this->getTableFilterState('periode_waktu')['value'] ?? null;
 
-        return (filled($value) && in_array((string) $value, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'SEMUA'], true))
+        return (filled($value) && in_array((string) $value, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'TAHUN', 'SEMUA'], true))
             ? (string) $value
             : 'BULAN';
     }
@@ -141,6 +156,7 @@ class ListPembayarans extends ListRecords
     {
         return [
             PembayaranOverviewWidget::class,
+            PettyCashWidget::class,
         ];
     }
 }

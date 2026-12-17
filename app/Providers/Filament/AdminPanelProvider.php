@@ -2,7 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\ActivityLogWidget;
 use App\Filament\Widgets\JadwalHariIniWidget;
+use App\Filament\Widgets\PettyCashWidget;
 use App\Filament\Widgets\SiswaJatuhTempoWidget;
 use App\Filament\Widgets\StatsOverviewWidget;
 use Filament\Http\Middleware\Authenticate;
@@ -40,6 +42,21 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(\App\Filament\GlobalSearch\ComprehensiveGlobalSearchProvider::class)
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->renderHook(
+                \Filament\View\PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn () => new \Illuminate\Support\HtmlString('
+                    <div class="mt-4 text-center">
+                        <a href="' . route('password.request-change') . '"
+                           data-dismiss-new-badge="login_request_pw"
+                           class="relative inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-900 hover:underline px-3 py-1.5 rounded-lg">
+                            <span>Lupa / Ajukan Ubah Password ke Admin?</span>
+                            <span data-new-badge="login_request_pw"
+                                  class="new-feature-badge px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-black"
+                                  style="background-color: #009688; color: #FFE500;">NEW</span>
+                        </a>
+                    </div>
+                '),
+            )
+            ->renderHook(
                 \Filament\View\PanelsRenderHook::GLOBAL_SEARCH_AFTER,
                 fn () => view('filament.components.notification-bell'),
             )
@@ -55,6 +72,11 @@ class AdminPanelProvider extends PanelProvider
                 \Filament\View\PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER,
                 fn () => view('filament.resources.pembayaran-resource.components.sticky-scrollbar'),
                 scopes: \App\Filament\Resources\PembayaranResource\Pages\ListPembayarans::class,
+            )
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER,
+                fn () => view('filament.resources.pembayaran-resource.components.sticky-scrollbar'),
+                scopes: \App\Filament\Resources\PendaftaranResource\Pages\ListPendaftarans::class,
             )
             ->renderHook(
                 \Filament\View\PanelsRenderHook::HEAD_START,
@@ -88,10 +110,10 @@ class AdminPanelProvider extends PanelProvider
                                 overflow-x: hidden !important;
                             }
                             .fi-sidebar {
-                                z-index: 45 !important;
+                                z-index: 35 !important;
                             }
                             .fi-sidebar-close-overlay {
-                                z-index: 44 !important;
+                                z-index: 34 !important;
                             }
                         }
 
@@ -562,6 +584,20 @@ class AdminPanelProvider extends PanelProvider
                             }
                         });
                         document.addEventListener("click", function(e) {
+                            const dismissEl = e.target.closest("[data-dismiss-new-badge], [data-new-badge]");
+                            if (dismissEl) {
+                                const key = dismissEl.getAttribute("data-dismiss-new-badge") || dismissEl.getAttribute("data-new-badge");
+                                if (key) {
+                                    try {
+                                        const seen = JSON.parse(localStorage.getItem("pelita_seen_badges") || "[]");
+                                        if (!seen.includes(key)) {
+                                            seen.push(key);
+                                            localStorage.setItem("pelita_seen_badges", JSON.stringify(seen));
+                                        }
+                                    } catch (err) {}
+                                    document.querySelectorAll("[data-new-badge=\"" + key + "\"]").forEach(el => el.style.display = "none");
+                                }
+                            }
                             if (window.innerWidth > 768) return;
                             const row = e.target.closest(".page-siswa .fi-ta-table > tbody > tr");
                             if (!row) return;
@@ -570,6 +606,16 @@ class AdminPanelProvider extends PanelProvider
                             }
                             row.classList.toggle("is-expanded");
                         });
+                        function hideSeenNewBadges() {
+                            try {
+                                const seen = JSON.parse(localStorage.getItem("pelita_seen_badges") || "[]");
+                                seen.forEach(key => {
+                                    document.querySelectorAll("[data-new-badge=\"" + key + "\"]").forEach(el => el.style.display = "none");
+                                });
+                            } catch (err) {}
+                        }
+                        document.addEventListener("DOMContentLoaded", hideSeenNewBadges);
+                        document.addEventListener("livewire:navigated", hideSeenNewBadges);
                     </script>
                 ')
             )
@@ -610,8 +656,10 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
                 StatsOverviewWidget::class,
+                PettyCashWidget::class,
                 SiswaJatuhTempoWidget::class,
                 JadwalHariIniWidget::class,
+                ActivityLogWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

@@ -19,6 +19,7 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            UserResource::makeChangePasswordAction(),
             ViewAction::make(),
             DeleteAction::make(),
             ForceDeleteAction::make(),

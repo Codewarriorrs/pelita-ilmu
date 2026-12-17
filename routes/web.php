@@ -5,10 +5,22 @@ use Illuminate\Support\Facades\Route;
 
 // Public Landing Page & Pendaftaran
 Route::get('/', [RegistrationController::class, 'index'])->name('home');
+Route::get('/jadwal-hari-ini', \App\Http\Controllers\TodayScheduleController::class)->name('jadwal.hari-ini');
 Route::get('/daftar', [RegistrationController::class, 'create'])->name('pendaftaran');
 Route::post('/daftar', [RegistrationController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('daftar.store');
+
+// Password Change Request & Unique Token Reset
+Route::get('/ajukan-ubah-password', [\App\Http\Controllers\PasswordResetRequestController::class, 'showRequestForm'])
+    ->name('password.request-change');
+Route::post('/ajukan-ubah-password', [\App\Http\Controllers\PasswordResetRequestController::class, 'submitRequest'])
+    ->middleware('throttle:10,1')
+    ->name('password.request-change.submit');
+Route::get('/ubah-password/{token}', [\App\Http\Controllers\PasswordResetRequestController::class, 'showResetForm'])
+    ->name('password.reset-token');
+Route::post('/ubah-password/{token}', [\App\Http\Controllers\PasswordResetRequestController::class, 'submitReset'])
+    ->name('password.reset-token.submit');
 
 // Redirect /admin, /adminlogin, dan /login ke panel /behindpelita
 Route::redirect('/admin', '/behindpelita');

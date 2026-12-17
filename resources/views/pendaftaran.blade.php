@@ -132,27 +132,7 @@
                             >
                         </div>
 
-                        <!-- Jenjang Pendidikan -->
-                        <div>
-                            <label for="jenjang" class="block text-xs sm:text-sm font-bold text-void mb-1.5 font-subtitle">
-                                Jenjang Pendidikan <span class="text-rose-500">*</span>
-                            </label>
-                            <select
-                                id="jenjang"
-                                name="jenjang"
-                                onchange="handleJenjangChange()"
-                                required
-                                class="w-full rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body"
-                            >
-                                <option value="">-- Pilih Jenjang Sekolah --</option>
-                                <option value="TK" {{ old('jenjang', request('jenjang')) == 'TK' ? 'selected' : '' }}>TK / Prasekolah</option>
-                                <option value="SD" {{ old('jenjang', request('jenjang')) == 'SD' ? 'selected' : '' }}>SD (Sekolah Dasar)</option>
-                                <option value="SMP" {{ old('jenjang', request('jenjang')) == 'SMP' ? 'selected' : '' }}>SMP (Menengah Pertama)</option>
-                                <option value="SMA" {{ old('jenjang', request('jenjang')) == 'SMA' ? 'selected' : '' }}>SMA / SMK / UTBK SNBT</option>
-                            </select>
-                        </div>
-
-                        <!-- Kelas -->
+                        <!-- Kelas (Dipilih dahulu -> otomatis mengisi & mengunci Jenjang) -->
                         <div>
                             <label for="kelas" class="block text-xs sm:text-sm font-bold text-void mb-1.5 font-subtitle">
                                 Tingkat Kelas <span class="text-rose-500">*</span>
@@ -162,10 +142,53 @@
                                 name="kelas"
                                 onchange="handleKelasChange()"
                                 required
-                                class="w-full rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body disabled:opacity-50 disabled:bg-stone-200"
+                                class="w-full rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body"
                             >
-                                <option value="">-- Pilih Jenjang Terlebih Dahulu --</option>
+                                <option value="">-- Pilih Tingkat Kelas --</option>
+                                <optgroup label="TK">
+                                    <option value="TK A">TK A</option>
+                                    <option value="TK B">TK B</option>
+                                </optgroup>
+                                <optgroup label="SD (Sekolah Dasar)">
+                                    <option value="Kelas 1 SD">Kelas 1 SD</option>
+                                    <option value="Kelas 2 SD">Kelas 2 SD</option>
+                                    <option value="Kelas 3 SD">Kelas 3 SD</option>
+                                    <option value="Kelas 4 SD">Kelas 4 SD</option>
+                                    <option value="Kelas 5 SD">Kelas 5 SD</option>
+                                    <option value="Kelas 6 SD">Kelas 6 SD</option>
+                                </optgroup>
+                                <optgroup label="SMP (Menengah Pertama)">
+                                    <option value="Kelas 7 SMP">Kelas 7 SMP</option>
+                                    <option value="Kelas 8 SMP">Kelas 8 SMP</option>
+                                    <option value="Kelas 9 SMP">Kelas 9 SMP</option>
+                                </optgroup>
+                                <optgroup label="SMA / SMK &amp; UTBK">
+                                    <option value="Kelas 10 SMA">Kelas 10 SMA / SMK</option>
+                                    <option value="Kelas 11 SMA">Kelas 11 SMA / SMK</option>
+                                    <option value="Kelas 12 SMA">Kelas 12 SMA / SMK</option>
+                                    <option value="Alumni / Gap Year (Persiapan UTBK)">Alumni / Gap Year (Persiapan UTBK)</option>
+                                </optgroup>
                             </select>
+                        </div>
+
+                        <!-- Jenjang Pendidikan (Otomatis & Terkunci sesuai Tingkat Kelas) -->
+                        <div>
+                            <label for="jenjang" class="block text-xs sm:text-sm font-bold text-void mb-1.5 font-subtitle">
+                                Jenjang Pendidikan <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="hidden" id="jenjang_hidden" name="jenjang" value="{{ old('jenjang', request('jenjang', '')) }}">
+                            <select
+                                id="jenjang"
+                                disabled
+                                class="w-full rounded-xl border-2 border-black bg-stone-200 px-5 py-3.5 text-sm text-void opacity-80 cursor-not-allowed font-body"
+                            >
+                                <option value="">-- Otomatis Terisi dari Kelas --</option>
+                                <option value="TK" {{ old('jenjang', request('jenjang')) == 'TK' ? 'selected' : '' }}>TK</option>
+                                <option value="SD" {{ old('jenjang', request('jenjang')) == 'SD' ? 'selected' : '' }}>SD (Sekolah Dasar)</option>
+                                <option value="SMP" {{ old('jenjang', request('jenjang')) == 'SMP' ? 'selected' : '' }}>SMP (Menengah Pertama)</option>
+                                <option value="SMA" {{ old('jenjang', request('jenjang')) == 'SMA' ? 'selected' : '' }}>SMA / SMK / UTBK SNBT</option>
+                            </select>
+                            <p class="text-[11px] text-stone-500 mt-1 font-body">Terisi otomatis dan terkunci sesuai tingkat kelas agar tidak terjadi kesalahan.</p>
                         </div>
                     </div>
                 </div>
@@ -195,7 +218,7 @@
                                     >
                                     <div class="ml-3">
                                         <span class="text-sm font-headline font-bold block">Reguler</span>
-                                        <span class="text-xs text-stone-500 font-body">Reguler (Kelas Kelompok) — Mulai Rp 110.000/bln</span>
+                                        <span class="text-xs text-stone-500 font-body">Reguler (Kelas Kelompok @90 Menit) — Mulai Rp 130.000/bln</span>
                                     </div>
                                 </label>
 
@@ -209,17 +232,18 @@
                                     >
                                     <div class="ml-3">
                                         <span class="text-sm font-headline font-bold block">Privat</span>
-                                        <span class="text-xs text-stone-500 font-body">Privat (1-on-1 Intensif Khusus) — Mulai Rp 250.000/bln</span>
+                                        <span class="text-xs text-stone-500 font-body">Privat (1-on-1 Intensif — Durasi 90 Menit, Harga Ditentukan Admin)</span>
                                     </div>
                                 </label>
                             </div>
                         </div>
 
-                        <!-- Minat Program Dropdown -->
-                        <div class="md:col-span-2">
+                        <!-- Minat Program Dropdown (Disembunyikan untuk Kelas 12 SMA & Alumni) -->
+                        <div id="program-container" class="md:col-span-2">
                             <label for="minat_program" class="block text-xs sm:text-sm font-bold text-void mb-1.5 font-subtitle">
                                 Pilih Program Belajar <span class="text-rose-500">*</span>
                             </label>
+                            <input type="hidden" id="minat_program_hidden" name="minat_program" value="" disabled>
                             <select
                                 id="minat_program"
                                 name="minat_program"
@@ -227,9 +251,9 @@
                                 required
                                 class="w-full rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body disabled:opacity-50 disabled:bg-stone-200"
                             >
-                                <option value="">-- Pilih Jenjang & Kelas Terlebih Dahulu --</option>
+                                <option value="">-- Pilih Tingkat Kelas Terlebih Dahulu --</option>
                             </select>
-                            <p class="text-xs text-stone-500 mt-1 font-body">Pilihan program belajar disesuaikan otomatis dengan jenjang dan kelas yang dipilih.</p>
+                            <p class="text-xs text-stone-500 mt-1 font-body">Pilihan program belajar disesuaikan otomatis dengan tingkat kelas yang dipilih.</p>
                         </div>
 
                         <!-- DINAMIS MATA PELAJARAN -->
@@ -250,6 +274,19 @@
 
                             <div id="mapel-checkboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                 <!-- Dynamic Checkboxes -->
+                            </div>
+
+                            <!-- ESTIMASI PEMBAYARAN AKHIR OTOMATIS -->
+                            <div id="estimasi-biaya-box" class="hidden mt-5 p-4 rounded-xl border-2 border-black bg-[#f0fdfa] text-void shadow-sm">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                    <div>
+                                        <span class="block text-[11px] font-headline font-black uppercase tracking-wider text-primary">Perkiraan Total Biaya Bulanan (SPP)</span>
+                                        <span id="estimasi-biaya-rincian" class="block text-xs text-stone-600 font-body mt-0.5"></span>
+                                    </div>
+                                    <div id="estimasi-biaya-total" class="font-headline text-xl font-black text-[#193836]">
+                                        Rp 0/bln
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -388,40 +425,73 @@
                                 <input
                                     type="radio"
                                     name="paket_pendaftaran"
-                                    value="Dengan Kaos (+Rp70.000)"
+                                    value="Dengan Kaos (+Rp75.000)"
                                     id="paket_dengan_kaos"
                                     onchange="handlePaketPendaftaranChange()"
-                                    {{ old('paket_pendaftaran') == 'Dengan Kaos (+Rp70.000)' ? 'checked' : '' }}
+                                    {{ old('paket_pendaftaran') == 'Dengan Kaos (+Rp75.000)' ? 'checked' : '' }}
                                     required
                                     class="h-4 w-4 mt-1 text-primary border-black focus:ring-0"
                                 >
                                 <div class="ml-3">
                                     <div class="flex items-center gap-2">
-                                        <span class="text-sm font-headline font-bold block text-void">Dengan Kaos (Total Rp 70.000)</span>
+                                        <span class="text-sm font-headline font-bold block text-void">Dengan Kaos (Total Rp 75.000)</span>
                                         <span class="text-[10px] font-headline font-black bg-highlight text-void px-2 py-0.5 rounded-full border border-black shadow-sm">SPESIAL</span>
                                     </div>
-                                    <span class="text-xs text-stone-500 font-body mt-0.5 block">Total Rp 70.000 mendapatkan 1 pcs kaos resmi eksklusif Bimbel Pelita Ilmu &amp; GRATIS biaya pendaftaran.</span>
+                                    <span class="text-xs text-stone-500 font-body mt-0.5 block">Total Rp 75.000 (harga sama semua ukuran) mendapatkan 1 pcs kaos resmi Pelita Ilmu &amp; GRATIS biaya pendaftaran.</span>
                                 </div>
                             </label>
                         </div>
 
-                        <!-- Dropdown Ukuran Kaos (Dinamis) -->
-                        <div id="container-ukuran-kaos" class="{{ old('paket_pendaftaran') == 'Dengan Kaos (+Rp70.000)' ? '' : 'hidden' }} pt-2">
-                            <label for="ukuran_kaos" class="block text-xs sm:text-sm font-bold text-void mb-1.5 font-subtitle">
-                                Pilih Ukuran Kaos <span class="text-rose-500">*</span>
-                            </label>
-                            <select
-                                id="ukuran_kaos"
-                                name="ukuran_kaos"
-                                class="w-full sm:w-1/2 rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body"
-                            >
-                                <option value="">-- Pilih Ukuran Kaos --</option>
-                                <option value="S" {{ old('ukuran_kaos') == 'S' ? 'selected' : '' }}>S (Small)</option>
-                                <option value="M" {{ old('ukuran_kaos') == 'M' ? 'selected' : '' }}>M (Medium)</option>
-                                <option value="L" {{ old('ukuran_kaos') == 'L' ? 'selected' : '' }}>L (Large)</option>
-                                <option value="XL" {{ old('ukuran_kaos') == 'XL' ? 'selected' : '' }}>XL (Extra Large)</option>
-                                <option value="XXL" {{ old('ukuran_kaos') == 'XXL' ? 'selected' : '' }}>XXL (Double Extra Large)</option>
-                            </select>
+                        <!-- Dropdown Ukuran Kaos & Size Chart -->
+                        <div id="container-ukuran-kaos" class="{{ old('paket_pendaftaran') == 'Dengan Kaos (+Rp75.000)' ? '' : 'hidden' }} pt-3 space-y-4">
+                            <div>
+                                <label for="ukuran_kaos" class="block text-xs sm:text-sm font-bold text-void mb-1.5 font-subtitle">
+                                    Pilih Ukuran Kaos (Semua Ukuran Rp 75.000) <span class="text-rose-500">*</span>
+                                </label>
+                                <select
+                                    id="ukuran_kaos"
+                                    name="ukuran_kaos"
+                                    class="w-full sm:w-1/2 rounded-xl border-2 border-black bg-stone-50 px-5 py-3.5 text-sm text-void focus:border-primary focus:bg-white focus:outline-none transition-all shadow-sm font-body"
+                                >
+                                    <option value="">-- Pilih Ukuran Kaos --</option>
+                                    <optgroup label="Ukuran Anak (Kids)">
+                                        <option value="Kids XS" {{ old('ukuran_kaos') == 'Kids XS' ? 'selected' : '' }}>Kids XS (27 x 40 cm)</option>
+                                        <option value="Kids S" {{ old('ukuran_kaos') == 'Kids S' ? 'selected' : '' }}>Kids S (31 x 44 cm)</option>
+                                        <option value="Kids M" {{ old('ukuran_kaos') == 'Kids M' ? 'selected' : '' }}>Kids M (36 x 48 cm)</option>
+                                        <option value="Kids L" {{ old('ukuran_kaos') == 'Kids L' ? 'selected' : '' }}>Kids L (40 x 52 cm)</option>
+                                        <option value="Kids XL" {{ old('ukuran_kaos') == 'Kids XL' ? 'selected' : '' }}>Kids XL (44 x 56 cm)</option>
+                                    </optgroup>
+                                    <optgroup label="Ukuran Dewasa">
+                                        <option value="Dewasa XS" {{ old('ukuran_kaos') == 'Dewasa XS' ? 'selected' : '' }}>Dewasa XS (64 x 44 cm)</option>
+                                        <option value="Dewasa S" {{ old('ukuran_kaos') == 'Dewasa S' ? 'selected' : '' }}>Dewasa S (67 x 46 cm)</option>
+                                        <option value="Dewasa M" {{ old('ukuran_kaos') == 'Dewasa M' ? 'selected' : '' }}>Dewasa M (69 x 49 cm)</option>
+                                        <option value="Dewasa L" {{ old('ukuran_kaos') == 'Dewasa L' ? 'selected' : '' }}>Dewasa L (72 x 52 cm)</option>
+                                        <option value="Dewasa XL" {{ old('ukuran_kaos') == 'Dewasa XL' ? 'selected' : '' }}>Dewasa XL (75 x 55 cm)</option>
+                                        <option value="Dewasa 2XL" {{ old('ukuran_kaos') == 'Dewasa 2XL' ? 'selected' : '' }}>Dewasa 2XL (78 x 58 cm)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+
+                            <!-- Size Chart Berdampingan (Klik untuk Pop-out Modal) -->
+                            <div>
+                                <p class="text-xs font-bold text-void mb-2 font-subtitle">Panduan Ukuran Kaos (Klik gambar untuk memperbesar):</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <button type="button" onclick="openSizeChartModal('{{ asset('images/size-chart-kids.jpg') }}', 'Size Chart Kaos Anak (Kids)')" class="group text-left rounded-2xl border-2 border-black overflow-hidden bg-black shadow-sm hover:shadow-md transition-all cursor-zoom-in">
+                                        <img src="{{ asset('images/size-chart-kids.jpg') }}" alt="Size Chart Kaos Anak" class="w-full h-56 object-contain bg-black group-hover:scale-[1.02] transition-transform duration-200">
+                                        <div class="bg-stone-100 px-3 py-2 text-xs font-headline font-bold text-void border-t-2 border-black flex items-center justify-between">
+                                            <span>Size Chart Kids (XS - XL)</span>
+                                            <span class="text-primary">Perbesar</span>
+                                        </div>
+                                    </button>
+                                    <button type="button" onclick="openSizeChartModal('{{ asset('images/size-chart-dewasa.jpg') }}', 'Size Chart Kaos Dewasa')" class="group text-left rounded-2xl border-2 border-black overflow-hidden bg-black shadow-sm hover:shadow-md transition-all cursor-zoom-in">
+                                        <img src="{{ asset('images/size-chart-dewasa.jpg') }}" alt="Size Chart Kaos Dewasa" class="w-full h-56 object-contain bg-black group-hover:scale-[1.02] transition-transform duration-200">
+                                        <div class="bg-stone-100 px-3 py-2 text-xs font-headline font-bold text-void border-t-2 border-black flex items-center justify-between">
+                                            <span>Size Chart Dewasa (XS - 2XL)</span>
+                                            <span class="text-primary">Perbesar</span>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -477,32 +547,46 @@
 
     <!-- JAVASCRIPT DINAMIS KELAS, PROGRAM & CHECKBOX MATA PELAJARAN -->
     <script>
-        const smpMapelList = ['Matematika', 'Bahasa Indonesia', 'Bahasa Inggris', 'IPA Fisika', 'IPA Biologi', 'IPS'];
+        const smpMapelBase = ['Matematika', 'IPA', 'Bahasa Inggris', 'Bahasa Indonesia', 'IPS'];
+        const smpMapelWithTka = ['Matematika', 'IPA', 'Bahasa Inggris', 'Bahasa Indonesia', 'IPS', 'TKA'];
         const smaMapelList = [
             'Matematika Wajib',
             'Matematika Lanjut',
             'Fisika',
             'Kimia',
             'Biologi',
+            'Bahasa Inggris',
+            'Bahasa Indonesia',
             'Ekonomi',
             'Sosiologi',
-            'Geografi',
-            'Bahasa Indonesia',
-            'Bahasa Inggris',
-            'Informatika / Sejarah'
+            'TKA'
         ];
 
+        const utbkMapelList = [
+            'PU (Penalaran Umum)',
+            'PPU (Pengetahuan & Pemahaman Umum)',
+            'PBM (Pemahaman Bacaan & Menulis)',
+            'PK (Pengetahuan Kuantitatif)',
+            'Literasi B. Indonesia',
+            'Literasi B. Inggris',
+            'Penalaran Matematika (PM)'
+        ];
+
+        const regulerSmaHarga = { 1: 130000, 2: 220000, 3: 290000, 4: 350000, 5: 400000, 6: 450000 };
+        const utbkStandaloneHarga = { 1: 130000, 2: 230000, 3: 320000, 4: 410000, 5: 490000, 6: 570000, 7: 640000 };
+        const utbkPaketHematHarga = { 1: 120000, 2: 200000, 3: 280000, 4: 340000, 5: 400000, 6: 450000, 7: 500000 };
+
         const mapelData = {
-            'TK': ['Membaca & Calistung', 'Mengaji / Iqro', 'Bahasa Inggris Dasar', 'Kreativitas & Seni'],
-            'SD Kelas 1-5': ['Matematika', 'Bahasa Indonesia', 'IPA', 'IPS', 'Bahasa Inggris', 'Pendidikan Agama / Mengaji'],
-            'SD Kelas 6': ['Matematika', 'Bahasa Indonesia', 'IPA', 'Bahasa Inggris', 'Persiapan Ujian Sekolah'],
-            'SD Kelas 6 TKA': ['TKA Matematika SD', 'TKA Bahasa Indonesia SD', 'TKA Sains SD'],
-            'SMP 1 Mapel': smpMapelList,
-            'SMP 2 Mapel': smpMapelList,
-            'SMP 3 Mapel': smpMapelList,
-            'SMP 4 Mapel': smpMapelList,
-            'SMP 5 Mapel': smpMapelList,
-            'SMP 6 Mapel': smpMapelList,
+            'TK': ['Membaca & Calistung', 'Mengaji / Iqro', 'Bahasa Inggris Dasar'],
+            'SD Kelas 1-5': ['Matematika', 'Bahasa Indonesia', 'IPA', 'IPS', 'Bahasa Inggris', 'Tematik'],
+            'SD Kelas 6': ['Matematika', 'Bahasa Indonesia', 'IPA', 'Bahasa Inggris', 'TKA SD', 'Persiapan Ujian Sekolah'],
+            'SD Khusus TKA': ['TKA Matematika SD', 'TKA Bahasa Indonesia SD', 'TKA Sains SD'],
+            'SMP 1 Mapel': smpMapelWithTka,
+            'SMP 2 Mapel': smpMapelWithTka,
+            'SMP 3 Mapel': smpMapelWithTka,
+            'SMP 4 Mapel': smpMapelWithTka,
+            'SMP 5 Mapel': smpMapelWithTka,
+            'SMP 6 Mapel': smpMapelWithTka,
             'SMP TKA 1 Mapel': ['TKA Matematika SMP', 'TKA Bahasa Indonesia SMP', 'TKA Bahasa Inggris SMP', 'TKA IPA SMP'],
             'SMP TKA 2 Mapel': ['TKA Matematika SMP', 'TKA Bahasa Indonesia SMP', 'TKA Bahasa Inggris SMP', 'TKA IPA SMP'],
             'SMA 1 Mapel': smaMapelList,
@@ -511,31 +595,50 @@
             'SMA 4 Mapel': smaMapelList,
             'SMA 5 Mapel': smaMapelList,
             'SMA 6 Mapel': smaMapelList,
-            'SMA UTBK 1': ['TPS (Tes Potensi Skolastik)', 'Penalaran Matematika', 'Literasi B. Indonesia', 'Literasi B. Inggris', 'Pengetahuan Kuantitatif'],
-            'SMA UTBK 2': ['TPS (Tes Potensi Skolastik)', 'Penalaran Matematika', 'Literasi B. Indonesia', 'Literasi B. Inggris', 'Pengetahuan Kuantitatif'],
-            'SMA UTBK 3': ['TPS (Tes Potensi Skolastik)', 'Penalaran Matematika', 'Literasi B. Indonesia', 'Literasi B. Inggris', 'Pengetahuan Kuantitatif'],
-            'SMA UTBK 4': ['TPS (Tes Potensi Skolastik)', 'Penalaran Matematika', 'Literasi B. Indonesia', 'Literasi B. Inggris', 'Pengetahuan Kuantitatif'],
-            'SMA UTBK+Reg 1': smaMapelList.concat(['Penalaran UTBK']),
-            'SMA UTBK+Reg 2': smaMapelList.concat(['Penalaran UTBK']),
-            'SMA UTBK+Reg 3': smaMapelList.concat(['Penalaran UTBK']),
-            'SMA UTBK+Reg 4': smaMapelList.concat(['Penalaran UTBK']),
+            'SMA TKA 1 Mapel': ['TKA Matematika SMA', 'TKA Bahasa Indonesia SMA', 'TKA Bahasa Inggris SMA', 'TKA Fisika', 'TKA Kimia', 'TKA Biologi'],
+            'SMA TKA 2 Mapel': ['TKA Matematika SMA', 'TKA Bahasa Indonesia SMA', 'TKA Bahasa Inggris SMA', 'TKA Fisika', 'TKA Kimia', 'TKA Biologi'],
         };
 
-        const kelasOptions = {
-            'TK': ['TK A', 'TK B', 'PAUD'],
-            'SD': ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD', 'Kelas 6 SD'],
-            'SMP': ['Kelas 7 SMP', 'Kelas 8 SMP', 'Kelas 9 SMP'],
-            'SMA': ['Kelas 10 SMA', 'Kelas 11 SMA', 'Kelas 12 SMA', 'Alumni / Gap Year (Persiapan UTBK)']
+        const programPrices = {
+            'TK': 195000,
+            'SD Kelas 1-5': 195000,
+            'SD Kelas 6': 250000,
+            'SD Khusus TKA': 160000,
+            'SMP 1 Mapel': 110000,
+            'SMP 2 Mapel': 180000,
+            'SMP 3 Mapel': 240000,
+            'SMP 4 Mapel': 290000,
+            'SMP 5 Mapel': 340000,
+            'SMP 6 Mapel': 390000,
+            'SMP TKA 1 Mapel': 130000,
+            'SMP TKA 2 Mapel': 210000,
+            'SMA 1 Mapel': 130000,
+            'SMA 2 Mapel': 220000,
+            'SMA 3 Mapel': 290000,
+            'SMA 4 Mapel': 350000,
+            'SMA 5 Mapel': 400000,
+            'SMA 6 Mapel': 450000,
+            'SMA TKA 1 Mapel': 150000,
+            'SMA TKA 2 Mapel': 250000,
         };
+
+        function resolveJenjangFromKelas(kelas) {
+            if (!kelas) return '';
+            if (kelas.startsWith('TK')) return 'TK';
+            if (kelas.includes('SD')) return 'SD';
+            if (kelas.includes('SMP')) return 'SMP';
+            if (kelas.includes('SMA') || kelas.includes('Alumni') || kelas.includes('Gap Year')) return 'SMA';
+            return '';
+        }
 
         const programsByJenjang = {
             'TK': [
-                { value: 'TK', label: 'TK — Calistung, Mengaji, Bahasa Inggris (Rp 195.000/bln)' }
+                { value: 'TK', label: 'TK — Calistung, Mengaji, B. Inggris (3x/minggu @90 menit — Rp 195.000/bln)' }
             ],
             'SD': [
-                { value: 'SD Kelas 1-5', label: 'SD Kelas 1–5 — Semua Mapel Pokok & Tematik (Rp 195.000/bln)', kelasFilter: ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD'] },
-                { value: 'SD Kelas 6', label: 'SD Kelas 6 — Persiapan US + Intensif 4 Pertemuan (Rp 250.000/bln)', kelasFilter: ['Kelas 6 SD'] },
-                { value: 'SD Kelas 6 TKA', label: 'SD Kelas 6 — Hanya TKA / Persiapan SMP (Rp 210.000/bln)', kelasFilter: ['Kelas 6 SD'] }
+                { value: 'SD Kelas 1-5', label: 'SD Kelas 1–5 — Semua Mapel (3x/minggu @90 menit — Rp 195.000/bln)', kelasFilter: ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD'] },
+                { value: 'SD Kelas 6', label: 'SD Kelas 6 — Reguler + TKA (4x/minggu @90 menit — Rp 250.000/bln)', kelasFilter: ['Kelas 6 SD'] },
+                { value: 'SD Khusus TKA', label: 'SD Hanya TKA — 2x Pertemuan/minggu (Rp 160.000/bln)', kelasFilter: ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD', 'Kelas 6 SD'] }
             ],
             'SMP': [
                 { value: 'SMP 1 Mapel', label: 'SMP — 1 Mata Pelajaran (Rp 110.000/bln)' },
@@ -543,25 +646,19 @@
                 { value: 'SMP 3 Mapel', label: 'SMP — 3 Mata Pelajaran (Rp 240.000/bln)' },
                 { value: 'SMP 4 Mapel', label: 'SMP — 4 Mata Pelajaran (Rp 290.000/bln)' },
                 { value: 'SMP 5 Mapel', label: 'SMP — 5 Mata Pelajaran (Rp 340.000/bln)' },
-                { value: 'SMP 6 Mapel', label: 'SMP — 6 Mata Pelajaran (Rp 390.000/bln)' },
-                { value: 'SMP TKA 1 Mapel', label: 'SMP — 1 TKA (Khusus TKA Saja) (Rp 130.000/bln)' },
-                { value: 'SMP TKA 2 Mapel', label: 'SMP — 2 TKA (Khusus TKA Saja) (Rp 210.000/bln)' }
+                { value: 'SMP 6 Mapel', label: 'SMP — 6 Mata Pelajaran (Kelas 8 & 9) (Rp 390.000/bln)', kelasFilter: ['Kelas 8 SMP', 'Kelas 9 SMP'] },
+                { value: 'SMP TKA 1 Mapel', label: 'SMP — 1 TKA (Khusus Kelas 8 & 9) (Rp 130.000/bln)', kelasFilter: ['Kelas 8 SMP', 'Kelas 9 SMP'] },
+                { value: 'SMP TKA 2 Mapel', label: 'SMP — 2 TKA (Khusus Kelas 8 & 9) (Rp 210.000/bln)', kelasFilter: ['Kelas 8 SMP', 'Kelas 9 SMP'] }
             ],
             'SMA': [
                 { value: 'SMA 1 Mapel', label: 'SMA — 1 Mata Pelajaran (Rp 130.000/bln)' },
                 { value: 'SMA 2 Mapel', label: 'SMA — 2 Mata Pelajaran (Rp 220.000/bln)' },
-                { value: 'SMA 3 Mapel', label: 'SMA — 3 Mata Pelajaran (Rp 300.000/bln)' },
+                { value: 'SMA 3 Mapel', label: 'SMA — 3 Mata Pelajaran (Rp 290.000/bln)' },
                 { value: 'SMA 4 Mapel', label: 'SMA — 4 Mata Pelajaran (Rp 350.000/bln)' },
                 { value: 'SMA 5 Mapel', label: 'SMA — 5 Mata Pelajaran (Rp 400.000/bln)' },
                 { value: 'SMA 6 Mapel', label: 'SMA — 6 Mata Pelajaran (Rp 450.000/bln)' },
-                { value: 'SMA UTBK 1', label: 'SMA — 1 Mapel UTBK / SNBT (Rp 175.000/bln)' },
-                { value: 'SMA UTBK 2', label: 'SMA — 2 Mapel UTBK / SNBT (Rp 290.000/bln)' },
-                { value: 'SMA UTBK 3', label: 'SMA — 3 Mapel UTBK / SNBT (Rp 390.000/bln)' },
-                { value: 'SMA UTBK 4', label: 'SMA — 4 Mapel UTBK / SNBT (Rp 470.000/bln)' },
-                { value: 'SMA UTBK+Reg 1', label: 'SMA — 1 Mapel UTBK + Reguler (Rp 210.000/bln)' },
-                { value: 'SMA UTBK+Reg 2', label: 'SMA — 2 Mapel UTBK + Reguler (Rp 340.000/bln)' },
-                { value: 'SMA UTBK+Reg 3', label: 'SMA — 3 Mapel UTBK + Reguler (Rp 450.000/bln)' },
-                { value: 'SMA UTBK+Reg 4', label: 'SMA — 4 Mapel UTBK + Reguler (Rp 540.000/bln)' }
+                { value: 'SMA TKA 1 Mapel', label: 'SMA — 1 Mapel TKA (Khusus Kelas 11) (Rp 150.000/bln)', kelasFilter: ['Kelas 11 SMA'] },
+                { value: 'SMA TKA 2 Mapel', label: 'SMA — 2 Mapel TKA (Khusus Kelas 11) (Rp 250.000/bln)', kelasFilter: ['Kelas 11 SMA'] }
             ]
         };
 
@@ -570,69 +667,63 @@
         const initialProgram = @json(old('minat_program', ''));
         let initialMapels = @json(old('mata_pelajaran', []));
 
-        function handleJenjangChange(preserve = false) {
-            const jenjangSelect = document.getElementById('jenjang');
-            const kelasSelect = document.getElementById('kelas');
-            const programSelect = document.getElementById('minat_program');
-            const mapelContainer = document.getElementById('mapel-container');
-
-            if (!jenjangSelect || !kelasSelect || !programSelect) return;
-
-            const selectedJenjang = jenjangSelect.value;
-            kelasSelect.innerHTML = '';
-
-            if (!selectedJenjang || !kelasOptions[selectedJenjang]) {
-                kelasSelect.disabled = true;
-                kelasSelect.innerHTML = '<option value="">-- Pilih Jenjang Terlebih Dahulu --</option>';
-                programSelect.disabled = true;
-                programSelect.innerHTML = '<option value="">-- Pilih Jenjang & Kelas Terlebih Dahulu --</option>';
-                if (mapelContainer) mapelContainer.classList.add('hidden');
-                return;
-            }
-
-            kelasSelect.disabled = false;
-            kelasSelect.innerHTML = '<option value="">-- Pilih Tingkat Kelas --</option>';
-            kelasOptions[selectedJenjang].forEach((item) => {
-                const opt = document.createElement('option');
-                opt.value = item;
-                opt.textContent = item;
-                kelasSelect.appendChild(opt);
-            });
-
-            if (preserve && initialKelas) {
-                kelasSelect.value = initialKelas;
-            }
-
-            handleKelasChange(preserve);
+        function isKelas12OrAlumni(kelas) {
+            return kelas === 'Kelas 12 SMA' || (kelas && (kelas.includes('Alumni') || kelas.includes('Gap Year')));
         }
 
         function handleKelasChange(preserve = false) {
             const jenjangSelect = document.getElementById('jenjang');
+            const jenjangHidden = document.getElementById('jenjang_hidden');
             const kelasSelect = document.getElementById('kelas');
             const programSelect = document.getElementById('minat_program');
+            const programHidden = document.getElementById('minat_program_hidden');
+            const programContainer = document.getElementById('program-container');
             const mapelContainer = document.getElementById('mapel-container');
 
             if (!jenjangSelect || !kelasSelect || !programSelect) return;
 
-            const selectedJenjang = jenjangSelect.value;
             const selectedKelas = kelasSelect.value;
+            const resolvedJenjang = resolveJenjangFromKelas(selectedKelas);
+
+            jenjangSelect.value = resolvedJenjang;
+            if (jenjangHidden) jenjangHidden.value = resolvedJenjang;
 
             programSelect.innerHTML = '';
 
-            if (!selectedKelas) {
+            if (!selectedKelas || !resolvedJenjang) {
+                if (programContainer) programContainer.classList.remove('hidden');
                 programSelect.disabled = true;
+                programSelect.required = true;
+                if (programHidden) { programHidden.disabled = true; programHidden.value = ''; }
                 programSelect.innerHTML = '<option value="">-- Pilih Tingkat Kelas Terlebih Dahulu --</option>';
                 if (mapelContainer) mapelContainer.classList.add('hidden');
                 return;
             }
 
+            // Kelas 12 SMA / Alumni: hilangkan dropdown program, langsung tampilkan box pilihan mapel Reguler + UTBK
+            if (isKelas12OrAlumni(selectedKelas)) {
+                if (programContainer) programContainer.classList.add('hidden');
+                programSelect.disabled = true;
+                programSelect.required = false;
+                if (programHidden) {
+                    programHidden.disabled = false;
+                    programHidden.value = 'SMA Kelas 12 / UTBK';
+                }
+                renderKelas12MapelBoxes();
+                return;
+            }
+
+            // TK s.d. SMA Kelas 11: tampilkan dropdown program terfilter per kelas
+            if (programContainer) programContainer.classList.remove('hidden');
+            programSelect.disabled = false;
+            programSelect.required = true;
+            if (programHidden) { programHidden.disabled = true; programHidden.value = ''; }
+
             const kategoriRadio = document.querySelector('input[name="kategori_kelas"]:checked');
             const isPrivat = kategoriRadio && kategoriRadio.value === 'Privat';
 
-            programSelect.disabled = false;
             programSelect.innerHTML = '<option value="">-- Pilih Program Belajar --</option>';
-
-            const programList = programsByJenjang[selectedJenjang] || [];
+            const programList = programsByJenjang[resolvedJenjang] || [];
             const previousSelected = programSelect.value;
             programList.forEach((prog) => {
                 if (prog.kelasFilter && !prog.kelasFilter.includes(selectedKelas)) {
@@ -648,9 +739,6 @@
                 programSelect.value = previousSelected;
             } else if (preserve && initialProgram) {
                 programSelect.value = initialProgram;
-            } else if (programSelect.options.length === 2) {
-                // Jika hanya ada 1 pilihan program (misal TK), otomatis pilihkan
-                programSelect.selectedIndex = 1;
             } else if (programSelect.options.length > 1 && !preserve) {
                 programSelect.selectedIndex = 1;
             }
@@ -659,27 +747,160 @@
         }
 
         function handleKategoriChange() {
+            const currentChecked = Array.from(document.querySelectorAll('.mapel-cb:checked')).map((el) => el.value);
+            if (currentChecked.length > 0) {
+                initialMapels = currentChecked;
+            }
             handleKelasChange(true);
         }
 
         function getProgramLabel(prog, isPrivat) {
             if (!isPrivat) return prog.label;
+            let textPart = prog.label.replace(/\s*\([^)]*Rp\s*[\d\.]+[^)]*\)/, '');
+            return textPart + ' (Privat 90 Menit — Harga Ditentukan Admin)';
+        }
 
-            const priceMatch = prog.label.match(/Rp\s*([\d\.]+)/);
-            if (!priceMatch) return prog.label + ' Privat';
+        function renderKelas12MapelBoxes() {
+            const container = document.getElementById('mapel-container');
+            const checkboxesDiv = document.getElementById('mapel-checkboxes');
+            const infoText = document.getElementById('mapel-info-text');
+            const badge = document.getElementById('mapel-limit-badge');
 
-            const basePrice = parseInt(priceMatch[1].replace(/\./g, ''));
-            const privatPrice = basePrice + 140000;
-            const formattedPrice = 'Rp ' + privatPrice.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            if (!container || !checkboxesDiv || !infoText) return;
 
-            let textPart = prog.label.replace(/\s*\(Rp\s*[\d\.]+\/bln\)/, '');
-            if (textPart.includes('Reguler')) {
-                textPart = textPart.replace(/Reguler/g, 'Privat');
-            } else {
-                textPart = textPart + ' Privat';
+            container.classList.remove('hidden');
+            checkboxesDiv.innerHTML = '';
+            infoText.innerHTML = 'Khusus <strong>Kelas 12 SMA &amp; Alumni</strong>: silakan pilih langsung mata pelajaran <strong>Reguler</strong> dan/atau <strong>UTBK</strong>. Mengambil keduanya otomatis mendapat potongan <strong>Paket Hemat</strong>!';
+
+            const regTitle = document.createElement('div');
+            regTitle.className = 'col-span-full font-headline text-xs font-black uppercase tracking-wider text-[#193836] pt-1';
+            regTitle.textContent = 'Mata Pelajaran Reguler SMA';
+            checkboxesDiv.appendChild(regTitle);
+
+            smaMapelList.forEach((mapel) => {
+                const isChecked = Array.isArray(initialMapels) && initialMapels.includes(mapel);
+                const label = document.createElement('label');
+                label.className = 'flex items-center gap-2.5 p-3.5 rounded-xl border-2 border-black bg-stone-50 hover:bg-white hover:border-primary cursor-pointer text-xs font-semibold text-void transition-all shadow-sm font-body';
+                label.innerHTML = `
+                    <input type="checkbox" name="mata_pelajaran[]" value="${mapel}" data-group="reguler" ${isChecked ? 'checked' : ''} onchange="updateKelas12Pricing()" class="mapel-cb h-4 w-4 text-primary rounded border-black focus:ring-0">
+                    <span>${mapel}</span>
+                `;
+                checkboxesDiv.appendChild(label);
+            });
+
+            const utbkTitle = document.createElement('div');
+            utbkTitle.className = 'col-span-full font-headline text-xs font-black uppercase tracking-wider text-primary pt-3 border-t border-stone-200 mt-1';
+            utbkTitle.textContent = 'Mata Pelajaran UTBK / SNBT (Dapat Diskon Paket Hemat jika digabung Reguler)';
+            checkboxesDiv.appendChild(utbkTitle);
+
+            utbkMapelList.forEach((mapel) => {
+                const isChecked = Array.isArray(initialMapels) && initialMapels.includes(mapel);
+                const label = document.createElement('label');
+                label.className = 'flex items-center gap-2.5 p-3.5 rounded-xl border-2 border-black bg-[#f0fdfa] hover:bg-white hover:border-primary cursor-pointer text-xs font-semibold text-void transition-all shadow-sm font-body';
+                label.innerHTML = `
+                    <input type="checkbox" name="mata_pelajaran[]" value="${mapel}" data-group="utbk" ${isChecked ? 'checked' : ''} onchange="updateKelas12Pricing()" class="mapel-cb h-4 w-4 text-primary rounded border-black focus:ring-0">
+                    <span>${mapel}</span>
+                `;
+                checkboxesDiv.appendChild(label);
+            });
+
+            if (badge) {
+                badge.className = 'inline-flex items-center bg-primary text-white text-[11px] font-bold px-3 py-1 rounded-full border border-black shadow-sm font-body';
+            }
+            initialMapels = [];
+            updateKelas12Pricing();
+        }
+
+        function formatRp(num) {
+            return 'Rp ' + Number(num || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function updateKelas12Pricing() {
+            const regChecked = document.querySelectorAll('.mapel-cb[data-group="reguler"]:checked').length;
+            const utbkChecked = document.querySelectorAll('.mapel-cb[data-group="utbk"]:checked').length;
+            const totalChecked = regChecked + utbkChecked;
+            const badge = document.getElementById('mapel-limit-badge');
+            const box = document.getElementById('estimasi-biaya-box');
+            const totalEl = document.getElementById('estimasi-biaya-total');
+            const rincianEl = document.getElementById('estimasi-biaya-rincian');
+            const programHidden = document.getElementById('minat_program_hidden');
+            const kategoriRadio = document.querySelector('input[name="kategori_kelas"]:checked');
+            const isPrivat = kategoriRadio && kategoriRadio.value === 'Privat';
+
+            if (badge) {
+                badge.textContent = `Terpilih: ${totalChecked} Mapel (${regChecked} Reguler, ${utbkChecked} UTBK)`;
             }
 
-            return textPart + ' (' + formattedPrice + '/bln)';
+            if (programHidden) {
+                if (regChecked > 0 && utbkChecked > 0) {
+                    programHidden.value = `SMA 12 Reguler ${regChecked} + UTBK ${utbkChecked}`;
+                } else if (utbkChecked > 0) {
+                    programHidden.value = `SMA 12 UTBK ${utbkChecked} Mapel`;
+                } else if (regChecked > 0) {
+                    programHidden.value = `SMA 12 Reguler ${regChecked} Mapel`;
+                } else {
+                    programHidden.value = 'SMA Kelas 12 / UTBK';
+                }
+            }
+
+            if (!box || !totalEl || !rincianEl) return;
+
+            if (totalChecked === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            box.classList.remove('hidden');
+
+            if (isPrivat) {
+                totalEl.textContent = 'Ditentukan Admin';
+                rincianEl.textContent = `Privat 90 Menit (${regChecked} Reguler, ${utbkChecked} UTBK) — nominal disepakati bersama Admin.`;
+                return;
+            }
+
+            const regCost = regChecked > 0 ? (regulerSmaHarga[regChecked] || (400000 + (regChecked - 5) * 50000)) : 0;
+            let utbkCost = 0;
+            if (utbkChecked > 0) {
+                utbkCost = regChecked > 0
+                    ? (utbkPaketHematHarga[utbkChecked] || 500000)
+                    : (utbkStandaloneHarga[utbkChecked] || 640000);
+            }
+            const totalCost = regCost + utbkCost;
+
+            totalEl.textContent = formatRp(totalCost) + '/bln';
+            if (regChecked > 0 && utbkChecked > 0) {
+                rincianEl.textContent = `Reguler ${regChecked} mapel (${formatRp(regCost)}) + UTBK ${utbkChecked} mapel Paket Hemat (${formatRp(utbkCost)})`;
+            } else if (utbkChecked > 0) {
+                rincianEl.textContent = `Paket UTBK ${utbkChecked} mapel`;
+            } else {
+                rincianEl.textContent = `Paket Reguler ${regChecked} mapel`;
+            }
+        }
+
+        function updateStandardPricingBox(selectedProgram) {
+            const box = document.getElementById('estimasi-biaya-box');
+            const totalEl = document.getElementById('estimasi-biaya-total');
+            const rincianEl = document.getElementById('estimasi-biaya-rincian');
+            const kategoriRadio = document.querySelector('input[name="kategori_kelas"]:checked');
+            const isPrivat = kategoriRadio && kategoriRadio.value === 'Privat';
+
+            if (!box || !totalEl || !rincianEl) return;
+
+            if (isPrivat) {
+                box.classList.remove('hidden');
+                totalEl.textContent = 'Ditentukan Admin';
+                rincianEl.textContent = `${selectedProgram} (Privat 90 Menit) — harga dikonfirmasi oleh Admin.`;
+                return;
+            }
+
+            const price = programPrices[selectedProgram];
+            if (price) {
+                box.classList.remove('hidden');
+                totalEl.textContent = formatRp(price) + '/bln';
+                rincianEl.textContent = `Paket ${selectedProgram} (Reguler)`;
+            } else {
+                box.classList.add('hidden');
+            }
         }
 
         function getExactMapelRequired(program) {
@@ -703,6 +924,7 @@
             const selectedProgram = select.value;
             if (!selectedProgram) {
                 container.classList.add('hidden');
+                document.getElementById('estimasi-biaya-box')?.classList.add('hidden');
                 return;
             }
 
@@ -712,24 +934,45 @@
             // Untuk Jenjang TK dan SD: Otomatis mencakup semua mapel (tanpa checkbox manual)
             if (currentJenjang === 'TK' || currentJenjang === 'SD' || selectedProgram === 'TK' || selectedProgram.startsWith('SD')) {
                 container.classList.remove('hidden');
+                const isTk = currentJenjang === 'TK' || selectedProgram === 'TK';
+                const isSdTka = selectedProgram === 'SD Khusus TKA';
+                const isSdKelas6 = selectedProgram === 'SD Kelas 6';
+                const paketTitle = isTk
+                    ? 'Paket Komplit TK — Semua Materi Termasuk Otomatis'
+                    : (isSdTka
+                        ? 'Paket SD Hanya TKA (2x Pertemuan/minggu)'
+                        : (isSdKelas6
+                            ? 'Paket SD Kelas 6 — Mapel Reguler + TKA (4x/minggu @90 menit)'
+                            : 'Paket SD Kelas 1–5 — Semua Mata Pelajaran Pokok (3x/minggu @90 menit)'));
+                const paketDesc = isTk
+                    ? 'Untuk jenjang <strong>TK</strong>, bimbingan belajar mencakup Calistung (Membaca, Menulis, Berhitung), Mengaji / Iqro, dan Bahasa Inggris Dasar (3x/minggu @90 menit). Anda tidak perlu mencentang mata pelajaran.'
+                    : (isSdTka
+                        ? 'Program <strong>SD Hanya TKA</strong> berfokus pada materi TKA Matematika SD, TKA Bahasa Indonesia SD, dan TKA Sains SD (2x pertemuan/minggu). Anda tidak perlu mencentang mata pelajaran.'
+                        : (isSdKelas6
+                            ? 'Program <strong>SD Kelas 6</strong> mencakup seluruh mata pelajaran pokok + TKA SD &amp; persiapan Ujian Sekolah (4x pertemuan/minggu @90 menit). Anda tidak perlu mencentang mata pelajaran.'
+                            : 'Untuk <strong>SD Kelas 1–5</strong>, bimbingan belajar mencakup seluruh mata pelajaran pokok SD (3x pertemuan/minggu @90 menit). Anda tidak perlu mencentang mata pelajaran.'));
+
                 checkboxesDiv.innerHTML = `
                     <div class="col-span-full p-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 flex items-start gap-3 shadow-sm font-body">
                         <span class="text-emerald-700 text-lg font-black leading-none">✓</span>
                         <div class="text-xs">
                             <strong class="font-headline font-bold block text-sm mb-1 text-emerald-900">
-                                Paket Komplit — Semua Mata Pelajaran Termasuk Otomatis
+                                ${paketTitle}
                             </strong>
                             <p class="text-emerald-800 leading-relaxed">
-                                Untuk jenjang <strong>${currentJenjang === 'TK' ? 'TK' : 'SD'}</strong>, bimbingan belajar langsung mencakup seluruh mata pelajaran pokok & bimbingan tugas sekolah secara menyeluruh (${currentJenjang === 'TK' ? 'Calistung, Mengaji, dan Bahasa Inggris' : 'Matematika, IPA, IPS, B. Indonesia, B. Inggris, & Tematik'}). Anda tidak perlu mencentang mata pelajaran.
+                                ${paketDesc}
                             </p>
                         </div>
                     </div>
                 `;
-                infoText.textContent = `Cakupan program untuk jenjang ${currentJenjang === 'TK' ? 'TK' : 'SD'}:`;
+                infoText.textContent = isSdTka
+                    ? 'Cakupan materi SD Hanya TKA:'
+                    : `Cakupan program untuk jenjang ${isTk ? 'TK' : 'SD'}:`;
                 if (badge) {
                     badge.textContent = 'Semua Mapel Otomatis Aktif ✓';
                     badge.className = 'bg-emerald-600 text-white text-[11px] font-bold px-3 py-1 rounded-full border border-black shadow-sm font-body';
                 }
+                updateStandardPricingBox(selectedProgram);
                 return;
             }
 
@@ -737,7 +980,13 @@
             container.classList.remove('hidden');
             checkboxesDiv.innerHTML = '';
 
-            const list = mapelData[selectedProgram] || smaMapelList;
+            const selectedKelasNow = document.getElementById('kelas')?.value || '';
+            let list = mapelData[selectedProgram] || smaMapelList;
+            if (selectedProgram.startsWith('SMP ') && !selectedProgram.startsWith('SMP TKA')) {
+                list = (selectedKelasNow === 'Kelas 8 SMP' || selectedKelasNow === 'Kelas 9 SMP')
+                    ? smpMapelWithTka
+                    : smpMapelBase;
+            }
             const exactCount = getExactMapelRequired(selectedProgram);
 
             if (exactCount !== null) {
@@ -759,15 +1008,21 @@
             initialMapels = [];
 
             updateMapelBadge(exactCount);
+            updateStandardPricingBox(selectedProgram);
         }
 
         function handleMapelCheck(checkbox, exactCount) {
+            const programSelect = document.getElementById('minat_program');
+            const currentProgram = programSelect ? programSelect.value : '';
             const checkedCount = document.querySelectorAll('.mapel-cb:checked').length;
             if (exactCount !== null && checkedCount > exactCount) {
                 checkbox.checked = false;
-                alert(`Perhatian: Anda memilih paket ${document.getElementById('minat_program').value}, kuota maksimal hanya ${exactCount} mata pelajaran. Hapus centang mapel lain terlebih dahulu jika ingin mengganti pilihan.`);
+                alert(`Perhatian: Anda memilih paket ${currentProgram}, kuota maksimal hanya ${exactCount} mata pelajaran. Hapus centang mapel lain terlebih dahulu jika ingin mengganti pilihan.`);
             }
             updateMapelBadge(exactCount);
+            if (currentProgram) {
+                updateStandardPricingBox(currentProgram);
+            }
         }
 
         function updateMapelBadge(exactCount) {
@@ -868,13 +1123,12 @@
                 labelSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
                 labelSpan.classList.toggle('text-stone-400', !selectEl.value);
 
-                menu.innerHTML = '';
-                Array.from(selectEl.options).forEach((opt) => {
+                function appendOptionButton(opt, indented = false) {
                     const item = document.createElement('button');
                     item.type = 'button';
                     item.setAttribute('role', 'option');
                     const isSelected = opt.value === selectEl.value && opt.value !== '';
-                    item.className = `w-full text-left px-4 py-2.5 text-sm font-body transition-colors ${
+                    item.className = `w-full text-left ${indented ? 'pl-6 pr-4' : 'px-4'} py-2.5 text-sm font-body transition-colors ${
                         isSelected
                             ? 'bg-primary text-white font-semibold'
                             : (opt.value === '' ? 'text-stone-400 hover:bg-stone-100' : 'text-void hover:bg-stone-100')
@@ -888,6 +1142,21 @@
                         selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                     });
                     menu.appendChild(item);
+                }
+
+                menu.innerHTML = '';
+                Array.from(selectEl.children).forEach((child) => {
+                    if (child.tagName === 'OPTGROUP') {
+                        const groupHeader = document.createElement('div');
+                        groupHeader.className = 'px-4 pt-2.5 pb-1 text-[11px] font-headline font-black uppercase tracking-wider text-primary-2 bg-stone-50 border-y border-stone-200 first:border-t-0';
+                        groupHeader.textContent = child.label;
+                        menu.appendChild(groupHeader);
+                        Array.from(child.children).forEach((opt) => {
+                            if (opt.tagName === 'OPTION') appendOptionButton(opt, true);
+                        });
+                    } else if (child.tagName === 'OPTION') {
+                        appendOptionButton(child, false);
+                    }
                 });
             }
 
@@ -912,9 +1181,41 @@
             syncUI();
         }
 
+        function openSizeChartModal(src, title) {
+            const modal = document.getElementById('size-chart-modal');
+            const img = document.getElementById('size-chart-modal-img');
+            const titleEl = document.getElementById('size-chart-modal-title');
+            const card = document.getElementById('size-chart-modal-card');
+            if (!modal || !img || !card) return;
+
+            img.src = src;
+            if (titleEl) titleEl.textContent = title || 'Size Chart Kaos';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                card.classList.remove('scale-95', 'opacity-0');
+                card.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        function closeSizeChartModal() {
+            const modal = document.getElementById('size-chart-modal');
+            const card = document.getElementById('size-chart-modal-card');
+            if (!modal || !card) return;
+
+            modal.classList.add('opacity-0');
+            card.classList.remove('scale-100', 'opacity-100');
+            card.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 220);
+        }
+
         // Initialize on DOMContentLoaded & Submit guard
         document.addEventListener('DOMContentLoaded', function() {
-            ['jenjang', 'kelas', 'minat_program', 'ukuran_kaos'].forEach((id) => {
+            ['kelas', 'minat_program', 'ukuran_kaos'].forEach((id) => {
                 enhanceScrollableSelect(document.getElementById(id));
             });
 
@@ -927,39 +1228,61 @@
             document.addEventListener('keydown', (ev) => {
                 if (ev.key === 'Escape') {
                     closeAllCustomDropdowns();
+                    closeSizeChartModal();
                 }
             });
 
             handlePaketPendaftaranChange();
 
-            if (initialJenjang) {
-                const jenjangSelect = document.getElementById('jenjang');
-                if (jenjangSelect) {
-                    jenjangSelect.value = initialJenjang;
-                    handleJenjangChange(true);
+            const kelasSelect = document.getElementById('kelas');
+            if (kelasSelect) {
+                if (initialKelas) {
+                    kelasSelect.value = initialKelas;
+                    handleKelasChange(true);
+                } else if (initialJenjang) {
+                    const fallbackKelasMap = { 'TK': 'TK A', 'SD': 'Kelas 1 SD', 'SMP': 'Kelas 7 SMP', 'SMA': 'Kelas 10 SMA' };
+                    if (fallbackKelasMap[initialJenjang]) {
+                        kelasSelect.value = fallbackKelasMap[initialJenjang];
+                        handleKelasChange(true);
+                    }
+                } else {
+                    handleKelasChange(false);
                 }
-            } else {
-                handleJenjangChange(false);
             }
 
             const form = document.querySelector('form[action*="daftar"]');
             if (form) {
                 form.addEventListener('submit', function(e) {
                     const programSelect = document.getElementById('minat_program');
-                    if (!programSelect || !programSelect.value) {
+                    const programHidden = document.getElementById('minat_program_hidden');
+                    const activeProgram = (programHidden && !programHidden.disabled && programHidden.value)
+                        ? programHidden.value
+                        : (programSelect ? programSelect.value : '');
+
+                    if (!activeProgram) {
                         e.preventDefault();
-                        alert('Silakan pilih jenjang, kelas, dan paket program belajar terlebih dahulu.');
+                        alert('Silakan pilih tingkat kelas dan paket program belajar terlebih dahulu.');
                         return;
                     }
 
-                    const exactCount = getExactMapelRequired(programSelect.value);
-                    if (exactCount !== null) {
+                    if (activeProgram === 'SMA Kelas 12 / UTBK' || activeProgram.startsWith('SMA 12')) {
                         const checkedCount = document.querySelectorAll('.mapel-cb:checked').length;
-                        if (checkedCount !== exactCount) {
+                        if (checkedCount < 1) {
                             e.preventDefault();
-                            alert(`Pendaftaran belum dapat dikirim:\nUntuk paket "${programSelect.value}", Anda wajib memilih tepat ${exactCount} mata pelajaran.\n\nSaat ini baru terpilih: ${checkedCount} mapel. Mohon lengkapi pilihan mapel terlebih dahulu.`);
-                            document.getElementById('mapel-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            alert('Pendaftaran belum dapat dikirim:\nSilakan pilih minimal 1 mata pelajaran Reguler atau UTBK.');
+                            document.getElementById('mapel-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                             return;
+                        }
+                    } else {
+                        const exactCount = getExactMapelRequired(activeProgram);
+                        if (exactCount !== null) {
+                            const checkedCount = document.querySelectorAll('.mapel-cb:checked').length;
+                            if (checkedCount !== exactCount) {
+                                e.preventDefault();
+                                alert(`Pendaftaran belum dapat dikirim:\nUntuk paket "${activeProgram}", Anda wajib memilih tepat ${exactCount} mata pelajaran.\n\nSaat ini baru terpilih: ${checkedCount} mapel. Mohon lengkapi pilihan mapel terlebih dahulu.`);
+                                document.getElementById('mapel-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                return;
+                            }
                         }
                     }
 
@@ -984,4 +1307,25 @@
             }
         });
     </script>
+
+    <!-- Size Chart Modal (Smooth Rounded Rectangle Pop-out) -->
+    <div id="size-chart-modal"
+         onclick="if (event.target === this) closeSizeChartModal()"
+         class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 opacity-0 transition-opacity duration-200">
+        <div id="size-chart-modal-card"
+             class="relative w-full max-w-lg rounded-3xl border-2 border-black bg-white p-5 shadow-2xl transform scale-95 opacity-0 transition-all duration-200">
+            <div class="flex items-center justify-between gap-4 pb-3 mb-3 border-b border-stone-200">
+                <h3 id="size-chart-modal-title" class="font-headline font-extrabold text-base text-void">Size Chart Kaos</h3>
+                <button type="button"
+                        onclick="closeSizeChartModal()"
+                        aria-label="Tutup"
+                        class="w-8 h-8 rounded-full border-2 border-black bg-stone-100 hover:bg-rose-100 text-void font-black text-sm flex items-center justify-center transition-colors">
+                    ✕
+                </button>
+            </div>
+            <div class="rounded-2xl overflow-hidden border border-stone-200 bg-stone-950 flex items-center justify-center">
+                <img id="size-chart-modal-img" src="" alt="Size Chart Kaos" class="w-full max-h-[75vh] object-contain">
+            </div>
+        </div>
+    </div>
 @endsection

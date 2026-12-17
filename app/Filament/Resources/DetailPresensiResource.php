@@ -42,9 +42,7 @@ class DetailPresensiResource extends Resource
                     ->relationship(
                         name: 'jadwal',
                         titleAttribute: 'id',
-                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isTentor()
-                            ? $query->with('kelompok')->whereHas('kelompok', fn (Builder $kq) => $kq->where('tentor_id', auth()->id()))
-                            : $query->with('kelompok')
+                        modifyQueryUsing: fn (Builder $query) => $query->with('kelompok')
                     )
                     ->getOptionLabelFromRecordUsing(fn ($record) => "{$record->kelompok?->nama_kelompok} - " . ($record->tanggal_sesi?->format('d M Y') ?? ''))
                     ->searchable()
@@ -56,15 +54,8 @@ class DetailPresensiResource extends Resource
                             return;
                         }
 
-                        $user = auth()->user();
-                        if ($user && $user->isTentor() && $jadwal->kelompok?->tentor_id !== $user->id) {
-                            $fail('Anda hanya dapat mencatat presensi untuk kelompok yang Anda ampu.');
-
-                            return;
-                        }
-
-                        if (! $jadwal->canDoPresensi()) {
-                            $fail($jadwal->getPresensiStatusText());
+                        if (! $jadwal->canDoPresensi(auth()->user())) {
+                            $fail($jadwal->getPresensiStatusText(auth()->user()));
                         }
                     }),
 
@@ -73,9 +64,6 @@ class DetailPresensiResource extends Resource
                     ->relationship(
                         name: 'siswa',
                         titleAttribute: 'nama_lengkap',
-                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isTentor()
-                            ? $query->whereHas('kelompok', fn (Builder $kq) => $kq->where('tentor_id', auth()->id()))
-                            : $query
                     )
                     ->searchable()
                     ->preload()
@@ -231,18 +219,7 @@ class DetailPresensiResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
-
-        /** @var \App\Models\User|null $user */
-        $user = auth()->user();
-
-        if ($user && $user->isTentor()) {
-            $query->whereHas('jadwal.kelompok', function (Builder $q) use ($user) {
-                $q->where('tentor_id', $user->id);
-            });
-        }
-
-        return $query;
+        return parent::getEloquentQuery();
     }
 
     public static function getRelations(): array

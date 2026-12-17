@@ -33,13 +33,6 @@ class KelompokRelationManager extends RelationManager
                     ->maxLength(255)
                     ->placeholder('Contoh: KELAS 10 FISIKA 1'),
 
-                Select::make('tentor_id')
-                    ->label('Tentor Pengampu')
-                    ->options(User::where('role', 'TENTOR')->pluck('name', 'id'))
-                    ->searchable()
-                    ->preload()
-                    ->required(),
-
                 Select::make('jadwal_hari')
                     ->label('Hari Belajar')
                     ->options([
@@ -83,21 +76,25 @@ class KelompokRelationManager extends RelationManager
                 TextColumn::make('tentor.name')
                     ->label('Tentor Pengampu')
                     ->searchable()
-                    ->placeholder('Belum Ditentukan'),
+                    ->placeholder('Belum Ditentukan')
+                    ->toggleable(),
 
                 TextColumn::make('jadwal_hari')
                     ->label('Hari')
                     ->badge()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->toggleable(),
 
                 TextColumn::make('jam_mulai')
                     ->label('Jam')
-                    ->formatStateUsing(fn ($record) => substr($record->jam_mulai, 0, 5) . ' - ' . substr($record->jam_selesai, 0, 5)),
+                    ->formatStateUsing(fn ($record) => substr($record->jam_mulai, 0, 5) . ' - ' . substr($record->jam_selesai, 0, 5))
+                    ->toggleable(),
 
                 TextColumn::make('siswa_count')
                     ->counts('siswa')
                     ->label('Jml Siswa')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(),
             ])
             ->headerActions([
                 CreateAction::make()

@@ -98,7 +98,8 @@ class MataPelajaranResource extends Resource
                     ->label('Nama Mata Pelajaran')
                     ->searchable()
                     ->sortable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->toggleable(),
 
                 TextColumn::make('jenjang')
                     ->label('Jenjang')
@@ -110,17 +111,20 @@ class MataPelajaranResource extends Resource
                         'SMA' => 'success',
                         default => 'gray',
                     })
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('tingkat_kelas')
                     ->label('Tingkat Kelas')
                     ->default('-')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('kelompok_count')
                     ->counts('kelompok')
                     ->label('Jml Kelompok')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(),
 
                 TextColumn::make('created_at')
                     ->label('Dibuat Pada')

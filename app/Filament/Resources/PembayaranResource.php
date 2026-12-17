@@ -88,7 +88,7 @@ class PembayaranResource extends Resource
             $statusVal = $livewire->getTableFilterState('status_bayar')['value'] ?? null;
             $metodeVal = $livewire->getTableFilterState('metode_bayar')['value'] ?? null;
 
-            if (filled($periodeVal) && in_array((string) $periodeVal, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'SEMUA'], true)) {
+            if (filled($periodeVal) && in_array((string) $periodeVal, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'TAHUN', 'SEMUA'], true)) {
                 $periodeWaktu = (string) $periodeVal;
             }
             if (filled($bulanVal)) {
@@ -297,19 +297,7 @@ class PembayaranResource extends Resource
 
                 if ($period['is_single_month']) {
                     // Mode Siswa (Monitoring Tagihan 1 Bulan Spesifik)
-                    if ($akhirPeriode !== null) {
-                        $query->where(function (Builder $q) use ($akhirPeriode): void {
-                            $q->whereNull('tanggal_daftar')
-                                ->orWhere('tanggal_daftar', '<=', $akhirPeriode->toDateTimeString());
-                        });
-                    }
-
-                    if ($awalPeriode !== null) {
-                        $query->where(function (Builder $q) use ($awalPeriode): void {
-                            $q->whereNull('tanggal_keluar')
-                                ->orWhere('tanggal_keluar', '>=', $awalPeriode->toDateString());
-                        });
-                    }
+                    $query->aktifDiPeriode($awalPeriode, $akhirPeriode);
 
                     $applyPeriodToPayment = function (BuilderContract $q) use ($bulan, $tahun): void {
                         $q->where('untuk_bulan', $bulan)->where('untuk_tahun', $tahun);
@@ -361,7 +349,7 @@ class PembayaranResource extends Resource
                         Carbon::now()->endOfWeek()->endOfDay()->toDateTimeString(),
                     ]),
                     'SEMUA' => $query,
-                    default => $query->where('untuk_tahun', $tahun), // BULAN dengan untuk_bulan === 'ALL'
+                    default => $query->where('untuk_tahun', $tahun), // TAHUN atau BULAN dengan untuk_bulan === 'ALL'
                 };
 
                 if ($statusBayar) {
@@ -403,7 +391,8 @@ class PembayaranResource extends Resource
                             ->orderBy('siswa.nama_lengkap', $direction)
                             ->select('pembayaran.*');
                     })
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->toggleable(),
 
                 TextColumn::make('periode_spp')
                     ->label('Periode SPP')
@@ -420,7 +409,8 @@ class PembayaranResource extends Resource
                         return self::formatPeriodeLabel((int) $record->untuk_bulan, (int) $record->untuk_tahun);
                     })
                     ->badge()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->toggleable(),
 
                 TextColumn::make('biaya_dibayar')
                     ->label('Jumlah SPP')
@@ -452,7 +442,8 @@ class PembayaranResource extends Resource
 
                         return $query->orderBy('biaya_dibayar', $direction);
                     })
-                    ->weight('semibold'),
+                    ->weight('semibold')
+                    ->toggleable(),
 
                 TextColumn::make('tipe_jatuh_tempo')
                     ->label('Jatuh Tempo')
@@ -467,7 +458,8 @@ class PembayaranResource extends Resource
                         'AWAL BULAN' => 'warning',
                         'AKHIR BULAN' => 'info',
                         default => 'gray',
-                    }),
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('metode_bayar')
                     ->label('Metode Bayar')
@@ -513,7 +505,8 @@ class PembayaranResource extends Resource
                         'LUNAS' => 'LUNAS',
                         'BELUM' => 'BELUM LUNAS',
                         default => $state,
-                    }),
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('tanggal_bayar')
                     ->label('Tgl Bayar')
@@ -536,7 +529,8 @@ class PembayaranResource extends Resource
                         }
 
                         return $query->orderBy('tanggal_bayar', $direction);
-                    }),
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('keterangan')
                     ->label('Keterangan')
@@ -581,6 +575,7 @@ class PembayaranResource extends Resource
                         'BULAN' => 'Bulan',
                         'HARI_INI' => 'Hari Ini',
                         'MINGGU_INI' => 'Minggu Ini',
+                        'TAHUN' => 'Tahun',
                         'SEMUA' => 'Semua',
                     ])
                     ->default('BULAN')
@@ -594,6 +589,7 @@ class PembayaranResource extends Resource
                         $labels = [
                             'HARI_INI' => 'Hari Ini',
                             'MINGGU_INI' => 'Minggu Ini',
+                            'TAHUN' => '1 Tahun',
                             'SEMUA' => 'Semua Periode',
                         ];
 

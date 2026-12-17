@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PembayaranResource\Widgets;
 
 use App\Filament\Resources\PembayaranResource\Pages\ListPembayarans;
 use App\Models\Pembayaran;
+use App\Models\Pendaftaran;
 use App\Models\Siswa;
 use Carbon\Carbon;
 use Filament\Widgets\Concerns\InteractsWithPageTable;
@@ -24,6 +25,7 @@ class PembayaranOverviewWidget extends BaseWidget
         'tunai' => 'Pemasukan Tunai',
         'transfer' => 'Pemasukan Transfer',
         'qris' => 'Pemasukan QRIS',
+        'pendaftaran' => 'Uang Pendaftaran',
         'tagihan' => 'Status Tagihan',
     ];
 
@@ -83,7 +85,20 @@ class PembayaranOverviewWidget extends BaseWidget
 
     public function setSpecificMonth(int|string $bulan): void
     {
-        $this->dispatch('set-specific-month', bulan: (int) $bulan);
+        $raw = (string) $bulan;
+
+        if (str_starts_with($raw, 'YEAR:')) {
+            $year = (int) substr($raw, 5);
+            if ($year >= 2000 && $year <= 2100) {
+                $this->dispatch('set-specific-year', tahun: $year);
+            }
+
+            return;
+        }
+
+        if (is_numeric($raw) && (int) $raw >= 1 && (int) $raw <= 12) {
+            $this->dispatch('set-specific-month', bulan: (int) $raw);
+        }
     }
 
     protected function getColumns(): int | array | null
@@ -93,7 +108,7 @@ class PembayaranOverviewWidget extends BaseWidget
         return match ($count) {
             0, 1 => 1,
             2 => ['@xl' => 2, '!@lg' => 2],
-            3 => ['@xl' => 3, '!@lg' => 3],
+            3, 6 => ['@xl' => 3, '!@lg' => 3],
             4 => ['@xl' => 4, '!@lg' => 4],
             default => ['@xl' => 5, '!@lg' => 5],
         };
@@ -102,7 +117,7 @@ class PembayaranOverviewWidget extends BaseWidget
     protected function resolveFilterContext(): array
     {
         $periodeRaw = $this->tableFilters['periode_waktu']['value'] ?? null;
-        $periodeWaktu = (filled($periodeRaw) && in_array((string) $periodeRaw, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'SEMUA'], true))
+        $periodeWaktu = (filled($periodeRaw) && in_array((string) $periodeRaw, ['BULAN', 'HARI_INI', 'MINGGU_INI', 'TAHUN', 'SEMUA'], true))
             ? (string) $periodeRaw
             : 'BULAN';
 
@@ -148,7 +163,7 @@ class PembayaranOverviewWidget extends BaseWidget
             'SEMUA' => 'Semua Periode',
             default => $bulan !== null
                 ? Carbon::createFromDate($tahun, $bulan, 1)->locale('id')->translatedFormat('F Y')
-                : "Tahun {$tahun} (Semua Bulan)",
+                : "Tahun {$tahun}",
         };
 
         return [
@@ -206,21 +221,65 @@ class PembayaranOverviewWidget extends BaseWidget
         $tunai = (float) ($rekapMetode['TUNAI'] ?? 0);
         $transfer = (float) ($rekapMetode['TRANSFER'] ?? 0);
         $qris = (float) ($rekapMetode['QRIS'] ?? 0);
+
+        $dateExpr = 'COALESCE(tanggal_bayar_pendaftaran, updated_at, tanggal_masuk)';
+        $pendaftaranQuery = Pendaftaran::query()
+            ->where('status_tindak_lanjut', 'DITERIMA');
+
+        match ($periodeWaktu) {
+            'HARI_INI' => $pendaftaranQuery->whereRaw("({$dateExpr})::date = ?", [Carbon::today()->toDateString()]),
+            'MINGGU_INI' => $pendaftaranQuery->whereRaw("({$dateExpr}) BETWEEN ? AND ?", [
+                Carbon::now()->startOfWeek()->startOfDay()->toDateTimeString(),
+                Carbon::now()->endOfWeek()->endOfDay()->toDateTimeString(),
+            ]),
+            'SEMUA' => $pendaftaranQuery,
+            default => $pendaftaranQuery->whereRaw("({$dateExpr}) BETWEEN ? AND ?", [
+                $cutoffStart?->toDateTimeString() ?? Carbon::createFromDate($tahun, 1, 1)->startOfDay()->toDateTimeString(),
+                $cutoffEnd?->toDateTimeString() ?? Carbon::createFromDate($tahun, 12, 31)->endOfDay()->toDateTimeString(),
+            ]),
+        };
+
+        if ($metodeFilter) {
+            $pendaftaranQuery->where('metode_bayar_pendaftaran', $metodeFilter);
+        }
+
+        $rekapPendaftaran = $pendaftaranQuery
+            ->selectRaw("COALESCE(metode_bayar_pendaftaran, 'UNKNOWN') as metode, COUNT(*) as jumlah, COALESCE(SUM(nominal_pendaftaran), 0) as total")
+            ->groupByRaw("COALESCE(metode_bayar_pendaftaran, 'UNKNOWN')")
+            ->get();
+
+        $jumlahPendaftar = 0;
+        $totalPendaftaran = 0.0;
+
+        foreach ($rekapPendaftaran as $row) {
+            $jumlahPendaftar += (int) $row->jumlah;
+            $nominal = (float) $row->total;
+            $totalPendaftaran += $nominal;
+
+            match (strtoupper((string) $row->metode)) {
+                'TUNAI' => $tunai += $nominal,
+                'TRANSFER' => $transfer += $nominal,
+                'QRIS' => $qris += $nominal,
+                default => null,
+            };
+        }
+
         $totalPeriode = $tunai + $transfer + $qris;
 
-        $eligibleSiswaQuery = Siswa::query()->where('status_siswa', '!=', 'CALON');
-        if ($cutoffEnd !== null) {
-            $eligibleSiswaQuery->where(function (Builder $q) use ($cutoffEnd): void {
-                $q->whereNull('tanggal_daftar')
-                    ->orWhere('tanggal_daftar', '<=', $cutoffEnd->toDateTimeString());
-            });
-        }
-        if ($cutoffStart !== null) {
-            $eligibleSiswaQuery->where(function (Builder $q) use ($cutoffStart): void {
-                $q->whereNull('tanggal_keluar')
-                    ->orWhere('tanggal_keluar', '>=', $cutoffStart->toDateString());
-            });
-        }
+        $subteksPendaftaran = match ($periodeWaktu) {
+            'HARI_INI' => "{$jumlahPendaftar} pendaftar hari ini",
+            'MINGGU_INI' => "{$jumlahPendaftar} pendaftar minggu ini",
+            'SEMUA' => "{$jumlahPendaftar} pendaftar semua periode",
+            default => $bulan !== null
+                ? (($bulan === (int) now()->month && $tahun === (int) now()->year)
+                    ? "{$jumlahPendaftar} pendaftar bulan ini"
+                    : "{$jumlahPendaftar} pendaftar " . Carbon::createFromDate($tahun, $bulan, 1)->locale('id')->translatedFormat('F Y'))
+                : "{$jumlahPendaftar} pendaftar tahun {$tahun}",
+        };
+
+        $eligibleSiswaQuery = Siswa::query()
+            ->where('status_siswa', '!=', 'CALON')
+            ->aktifDiPeriode($cutoffStart, $cutoffEnd);
 
         $totalEligible = (clone $eligibleSiswaQuery)->count();
         $jumlahLunas = (clone $eligibleSiswaQuery)
@@ -254,6 +313,11 @@ class PembayaranOverviewWidget extends BaseWidget
                 ->descriptionIcon('heroicon-m-qr-code')
                 ->color('warning'),
 
+            'pendaftaran' => Stat::make('Uang Pendaftaran', $formatRupiah($totalPendaftaran))
+                ->description($subteksPendaftaran)
+                ->descriptionIcon('heroicon-m-user-plus')
+                ->color('primary'),
+
             'tagihan' => Stat::make('Status Tagihan', "{$jumlahLunas} Lunas / {$jumlahBelum} Belum")
                 ->description($cutoffEnd ? "Dari {$totalEligible} siswa terdaftar s.d. periode" : "Dari {$totalEligible} siswa terdaftar (semua periode)")
                 ->descriptionIcon('heroicon-m-user-group')
@@ -274,8 +338,11 @@ class PembayaranOverviewWidget extends BaseWidget
             'cardOptions' => self::CARD_OPTIONS,
             'visibleCards' => $this->getVisibleCards(),
             'labelPeriode' => $ctx['label_periode'],
+            'periodeWaktu' => $ctx['periode_waktu'],
+            'activeBulan' => $ctx['bulan'],
             'currentMonth' => $ctx['bulan'] ?? (int) now()->month,
             'currentYear' => $ctx['tahun'] ?? (int) now()->year,
+            'tahunOptions' => \App\Filament\Resources\PembayaranResource::getTahunOptions(),
         ];
     }
 }

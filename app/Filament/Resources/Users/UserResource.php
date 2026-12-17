@@ -9,14 +9,19 @@ use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Schemas\UserInfolist;
 use App\Filament\Resources\Users\Tables\UsersTable;
+use App\Models\ActivityLog;
 use App\Models\User;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Hash;
 
 class UserResource extends Resource
 {
@@ -47,6 +52,54 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return UsersTable::configure($table);
+    }
+
+    public static function makeChangePasswordAction(): Action
+    {
+        return Action::make('ganti_password')
+            ->label('Ganti Password')
+            ->icon('heroicon-o-lock-closed')
+            ->color('primary')
+            ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false)
+            ->authorize(fn (User $record): bool => auth()->user()?->can('update', $record) ?? false)
+            ->modalHeading(fn (User $record): string => "Ganti / Reset Password: {$record->name}")
+            ->modalDescription('Masukkan password baru untuk akun ini. Password lama tidak ditampilkan dan password baru disimpan menggunakan hashing Laravel.')
+            ->modalSubmitActionLabel('Simpan Password Baru')
+            ->form([
+                TextInput::make('new_password')
+                    ->label('Password Baru')
+                    ->password()
+                    ->revealable()
+                    ->required()
+                    ->minLength(8)
+                    ->maxLength(255)
+                    ->helperText('Minimal 8 karakter.'),
+                TextInput::make('new_password_confirmation')
+                    ->label('Konfirmasi Password Baru')
+                    ->password()
+                    ->revealable()
+                    ->required()
+                    ->same('new_password'),
+            ])
+            ->action(function (User $record, array $data): void {
+                abort_unless(auth()->user()?->can('update', $record), 403);
+
+                $record->update([
+                    'password' => Hash::make((string) $data['new_password']),
+                ]);
+
+                ActivityLog::record(
+                    'Ganti Password User',
+                    "Admin mengganti password akun {$record->name} ({$record->email}).",
+                    $record
+                );
+
+                Notification::make()
+                    ->title('Password Berhasil Diperbarui')
+                    ->body("Password baru untuk {$record->name} telah disimpan secara aman.")
+                    ->success()
+                    ->send();
+            });
     }
 
     public static function getRelations(): array

@@ -35,13 +35,9 @@ class JadwalHariIniWidget extends BaseWidget
 
         $query = JadwalKelompok::query()
             ->with([
-                'kelompok.tentor',
                 'kelompok.mapel',
-            ])
-            ->when($user && $user->isTentor(), fn (Builder $q) => $q->whereHas(
-                'kelompok',
-                fn (Builder $kq) => $kq->where('tentor_id', $user->id)
-            ));
+                'tentor',
+            ]);
 
         return $table
             ->query($query)

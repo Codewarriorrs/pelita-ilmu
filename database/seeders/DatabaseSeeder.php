@@ -32,14 +32,31 @@ class DatabaseSeeder extends Seeder
         }
 
         $rooms = [
-            ['nama_ruangan' => 'Ruang 1 (Utama)', 'kapasitas' => 12, 'fasilitas' => 'AC, Whiteboard, Proyektor'],
-            ['nama_ruangan' => 'Ruang 2 (AC)', 'kapasitas' => 10, 'fasilitas' => 'AC, Whiteboard'],
-            ['nama_ruangan' => 'Ruang 3', 'kapasitas' => 8, 'fasilitas' => 'Kipas Angin, Whiteboard'],
-            ['nama_ruangan' => 'Ruang Privat', 'kapasitas' => 4, 'fasilitas' => 'AC, Meja Bimbingan Privat'],
+            ['nama_ruangan' => 'A1.1', 'kapasitas' => 8],
+            ['nama_ruangan' => 'A1.2', 'kapasitas' => 8],
+            ['nama_ruangan' => 'A1.3', 'kapasitas' => 15],
+            ['nama_ruangan' => 'A1.4', 'kapasitas' => 15],
+            ['nama_ruangan' => 'A2.1', 'kapasitas' => 26],
+            ['nama_ruangan' => 'A2.2', 'kapasitas' => 15],
+            ['nama_ruangan' => 'A2.3', 'kapasitas' => 18],
+            ['nama_ruangan' => 'A2.4', 'kapasitas' => 18],
+            ['nama_ruangan' => 'A2.5', 'kapasitas' => 15],
+            ['nama_ruangan' => 'A2.6', 'kapasitas' => 15],
+            ['nama_ruangan' => 'A2.7', 'kapasitas' => 10],
+            ['nama_ruangan' => 'B2', 'kapasitas' => 10],
+            ['nama_ruangan' => 'B3', 'kapasitas' => 13],
+            ['nama_ruangan' => 'B4', 'kapasitas' => 14],
+            ['nama_ruangan' => 'B5', 'kapasitas' => 11],
+            ['nama_ruangan' => 'B6', 'kapasitas' => 14],
+            ['nama_ruangan' => 'C3', 'kapasitas' => 10],
+            ['nama_ruangan' => 'C5', 'kapasitas' => 18],
         ];
 
         foreach ($rooms as $r) {
-            \App\Models\Ruangan::firstOrCreate(['nama_ruangan' => $r['nama_ruangan']], $r);
+            \App\Models\Ruangan::updateOrCreate(
+                ['nama_ruangan' => $r['nama_ruangan']],
+                ['kapasitas' => $r['kapasitas']]
+            );
         }
     }
 

@@ -17,6 +17,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -61,18 +63,45 @@ class PendaftaranResource extends Resource
                     ->label('Asal Sekolah')
                     ->maxLength(255),
 
-                TextInput::make('minat_program')
+                Select::make('minat_program')
                     ->label('Minat Program / Kelas')
-                    ->placeholder('Contoh: Regular 10 SMA Mat-1 / Privat SMA')
-                    ->maxLength(255),
+                    ->options(fn (?Pendaftaran $record): array => self::minatProgramOptions($record))
+                    ->placeholder('-- Pilih Minat Program / Kelas --')
+                    ->disabled(fn (?Pendaftaran $record): bool => self::isLockedAfterAccepted($record))
+                    ->dehydrated(fn (?Pendaftaran $record): bool => ! self::isLockedAfterAccepted($record))
+                    ->helperText(fn (?Pendaftaran $record): ?string => self::isLockedAfterAccepted($record)
+                        ? 'Terkunci: Minat Program tidak dapat diubah setelah status DITERIMA.'
+                        : null),
 
-                TextInput::make('paket_pendaftaran')
+                Select::make('paket_pendaftaran')
                     ->label('Pilihan Pendaftaran')
-                    ->maxLength(50),
+                    ->options(fn (?Pendaftaran $record): array => self::paketPendaftaranOptions($record))
+                    ->placeholder('-- Pilih Pilihan Pendaftaran --')
+                    ->live()
+                    ->afterStateUpdated(function (?string $state, Set $set): void {
+                        if ($state === 'Hanya Pendaftaran') {
+                            $set('ukuran_kaos', null);
+                        }
+                    })
+                    ->disabled(fn (?Pendaftaran $record): bool => self::isLockedAfterAccepted($record))
+                    ->dehydrated(fn (?Pendaftaran $record): bool => ! self::isLockedAfterAccepted($record))
+                    ->helperText(fn (?Pendaftaran $record): ?string => self::isLockedAfterAccepted($record)
+                        ? 'Terkunci: Pilihan Pendaftaran tidak dapat diubah setelah status DITERIMA.'
+                        : null),
 
-                TextInput::make('ukuran_kaos')
+                Select::make('ukuran_kaos')
                     ->label('Ukuran Kaos')
-                    ->maxLength(10),
+                    ->options(fn (?Pendaftaran $record): array => self::ukuranKaosOptions($record))
+                    ->placeholder('-- Tidak Memilih Kaos / Pilih Ukuran --')
+                    ->nullable()
+                    ->required(fn (?Pendaftaran $record, Get $get): bool => ! self::isLockedAfterAccepted($record)
+                        && str_contains((string) $get('paket_pendaftaran'), 'Dengan Kaos'))
+                    ->disabled(fn (?Pendaftaran $record, Get $get): bool => self::isLockedAfterAccepted($record)
+                        || $get('paket_pendaftaran') === 'Hanya Pendaftaran')
+                    ->dehydrated(fn (?Pendaftaran $record): bool => ! self::isLockedAfterAccepted($record))
+                    ->helperText(fn (?Pendaftaran $record): ?string => self::isLockedAfterAccepted($record)
+                        ? 'Terkunci: Ukuran Kaos tidak dapat diubah setelah status DITERIMA.'
+                        : 'Wajib dipilih apabila Pilihan Pendaftaran menggunakan Kaos.'),
 
                 TextInput::make('nomor_wa')
                     ->label('Nomor WhatsApp')
@@ -171,7 +200,8 @@ class PendaftaranResource extends Resource
                         return $html;
                     })
                     ->searchable(['kelas', 'kategori_kelas'])
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('program_belajar')
                     ->label('Program Belajar')
@@ -203,7 +233,8 @@ class PendaftaranResource extends Resource
                         return $html;
                     })
                     ->wrap()
-                    ->searchable(['program_belajar', 'minat_program']),
+                    ->searchable(['program_belajar', 'minat_program'])
+                    ->toggleable(),
 
                 TextColumn::make('status_tindak_lanjut')
                     ->label('Status & Tanggal')
@@ -234,7 +265,8 @@ class PendaftaranResource extends Resource
                         $html .= '</div>';
                         return $html;
                     })
-                    ->sortable(['tanggal_masuk']),
+                    ->sortable(['tanggal_masuk'])
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('status_tindak_lanjut')
@@ -278,9 +310,9 @@ class PendaftaranResource extends Resource
                             || str_contains(strtoupper((string) $record->kelas), 'TK')
                             || str_contains(strtoupper((string) $record->kelas), 'PAUD');
 
-                        // Ekstrak angka kelas calon siswa, misal "Kelas 10 SMA" -> "10", "Kelas 7 SMP" -> "7"
-                        preg_match('/\b(10|11|12|[1-9]|TK)\b/i', (string) $record->kelas, $km);
-                        $targetKelas = $km[1] ?? null;
+                        // Ekstrak angka/level kelas calon siswa, misal "10 SMA" -> "10", "1 SD" -> "1", "TK A" -> "TK A"
+                        preg_match('/\b(10|11|12|[1-9]|TK\s*[AB]?|Alumni)\b/i', (string) $record->kelas, $km);
+                        $targetKelas = isset($km[1]) ? strtoupper(trim($km[1])) : null;
 
                         // Cari kelompok belajar: jika SMP/SMA dengan pilihan mapel spesifik
                         if (! $isTkOrSd && ! empty($mapels)) {
@@ -289,11 +321,12 @@ class PendaftaranResource extends Resource
 
                                 $query = \App\Models\Kelompok::query();
 
-                                // Filter tegas per kelas: Murid kelas 10 hanya melihat kelompok kelas 10
+                                // Filter tegas per tingkat kelas (PostgreSQL word-boundary agar kelas 1 tidak tembus 10/11/12)
                                 if ($targetKelas) {
                                     $query->where(function ($sub) use ($targetKelas) {
-                                        $sub->where('nama_kelompok', 'ILIKE', "%{$targetKelas}%")
-                                            ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', 'ILIKE', "%{$targetKelas}%"));
+                                        $sub->where('tingkat_kelas', $targetKelas)
+                                            ->orWhere('nama_kelompok', '~*', "\\m{$targetKelas}\\M")
+                                            ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', '~*', "\\m{$targetKelas}\\M"));
                                     });
                                 }
 
@@ -346,16 +379,15 @@ class PendaftaranResource extends Resource
                                 }
 
                                 $options = $query
-                                    ->with(['mapel', 'tentor'])
+                                    ->with(['mapel'])
                                     ->withCount('siswa')
                                     ->get()
                                     ->filter(fn ($k) => $k->siswa_count < 9)
                                     ->mapWithKeys(function ($k) {
                                         $sisa = 9 - $k->siswa_count;
                                         $mapelTitle = $k->mapel?->nama_mapel ?? '-';
-                                        $tentorName = $k->tentor?->name ?? 'Belum ada tentor';
                                         $jadwal = $k->jadwal_hari ? " ({$k->jadwal_hari})" : '';
-                                        return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa}) — Tentor: {$tentorName}"];
+                                        return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa})"];
                                     })
                                     ->all();
 
@@ -376,21 +408,21 @@ class PendaftaranResource extends Resource
                             $genQuery = \App\Models\Kelompok::query();
                             if ($targetKelas) {
                                 $genQuery->where(function ($sub) use ($targetKelas) {
-                                    $sub->where('nama_kelompok', 'ILIKE', "%{$targetKelas}%")
-                                        ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', 'ILIKE', "%{$targetKelas}%"));
+                                    $sub->where('tingkat_kelas', $targetKelas)
+                                        ->orWhere('nama_kelompok', '~*', "\\m{$targetKelas}\\M")
+                                        ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', '~*', "\\m{$targetKelas}\\M"));
                                 });
                             }
 
-                            $options = $genQuery->with(['mapel', 'tentor'])
+                            $options = $genQuery->with(['mapel'])
                                 ->withCount('siswa')
                                 ->get()
                                 ->filter(fn ($k) => $k->siswa_count < 9)
                                 ->mapWithKeys(function ($k) {
                                     $sisa = 9 - $k->siswa_count;
                                     $mapelTitle = $k->mapel?->nama_mapel ?? 'Semua Mapel';
-                                    $tentorName = $k->tentor?->name ?? 'Belum ada tentor';
                                     $jadwal = $k->jadwal_hari ? " ({$k->jadwal_hari})" : '';
-                                    return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa}) — Tentor: {$tentorName}"];
+                                    return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa})"];
                                 })
                                 ->all();
 
@@ -407,7 +439,7 @@ class PendaftaranResource extends Resource
                         $invNo = 'REG-' . str_pad((string) $record->id, 5, '0', STR_PAD_LEFT);
                         $hasKaos = !empty($record->ukuran_kaos) || str_contains((string) $record->paket_pendaftaran, 'Dengan Kaos');
                         $biayaDaftar = $hasKaos ? 0 : 35000;
-                        $biayaKaos = $hasKaos ? 70000 : 0;
+                        $biayaKaos = $hasKaos ? 75000 : 0;
                         $totalBiayaAwal = $biayaDaftar + $biayaKaos;
                         $biayaDaftarFmt = 'Rp ' . number_format($biayaDaftar, 0, ',', '.');
                         $biayaKaosFmt = 'Rp ' . number_format($biayaKaos, 0, ',', '.');
@@ -434,9 +466,30 @@ class PendaftaranResource extends Resource
                                 ->numeric()
                                 ->minValue(0)
                                 ->prefix('Rp')
-                                ->default(fn (): int => self::resolveDefaultSpp($record))
+                                ->default(fn (): ?int => self::resolveDefaultSpp($record))
                                 ->required()
-                                ->helperText('Nominal SPP bulanan yang akan tercatat pada tagihan siswa.'),
+                                ->helperText(strtoupper(trim((string) $record->kategori_kelas)) === 'PRIVAT'
+                                    ? 'Program Privat (Durasi 90 Menit): harap isi nominal SPP bulanan secara manual sesuai kesepakatan Admin & orang tua.'
+                                    : 'Nominal SPP bulanan yang akan tercatat pada tagihan siswa.'),
+
+                            Select::make('metode_bayar_pendaftaran')
+                                ->label('Metode Bayar Pendaftaran')
+                                ->options([
+                                    'TUNAI' => 'Tunai / Cash',
+                                    'TRANSFER' => 'Transfer Bank',
+                                    'QRIS' => 'QRIS',
+                                ])
+                                ->default('TUNAI')
+                                ->required(),
+
+                            TextInput::make('nominal_pendaftaran')
+                                ->label('Nominal Uang Pendaftaran')
+                                ->numeric()
+                                ->minValue(0)
+                                ->prefix('Rp')
+                                ->default($totalBiayaAwal)
+                                ->required()
+                                ->helperText('Default Rp 75.000 (paket kaos) atau Rp 35.000 (tanpa kaos).'),
 
                             ...$kelompokFields,
                         ];
@@ -514,7 +567,12 @@ class PendaftaranResource extends Resource
                                 $siswa->kelompok()->syncWithoutDetaching($selectedKelompokIds);
                             }
 
-                            $freshRecord->update(['status_tindak_lanjut' => 'DITERIMA']);
+                            $freshRecord->update([
+                                'status_tindak_lanjut' => 'DITERIMA',
+                                'nominal_pendaftaran' => (int) ($data['nominal_pendaftaran'] ?? 0),
+                                'metode_bayar_pendaftaran' => (string) ($data['metode_bayar_pendaftaran'] ?? 'TUNAI'),
+                                'tanggal_bayar_pendaftaran' => now(),
+                            ]);
 
                             return $siswa;
                         });
@@ -550,12 +608,63 @@ class PendaftaranResource extends Resource
             ->emptyStateIcon('heroicon-o-user-plus');
     }
 
-    public static function resolveDefaultSpp(Pendaftaran $record): int
+    public static function resolveDefaultSpp(Pendaftaran $record): ?int
     {
+        if (strtoupper(trim((string) $record->kategori_kelas)) === 'PRIVAT') {
+            return null;
+        }
+
+        if (str_contains((string) $record->program_belajar, 'SMA Kelas 12') || str_starts_with((string) $record->program_belajar, 'SMA 12')) {
+            $mapels = is_array($record->pilihan_mapel) ? $record->pilihan_mapel : [];
+            $utbkNames = [
+                'PU',
+                'PPU',
+                'PBM',
+                'PK',
+                'Lit Indo',
+                'Lit Inggris',
+                'PM',
+                'PU (Penalaran Umum)',
+                'PPU (Pengetahuan & Pemahaman Umum)',
+                'PBM (Pemahaman Bacaan & Menulis)',
+                'PK (Pengetahuan Kuantitatif)',
+                'Literasi B. Indonesia',
+                'Literasi B. Inggris',
+                'Penalaran Matematika (PM)',
+            ];
+            $utbkCount = 0;
+            $regCount = 0;
+            foreach ($mapels as $m) {
+                $name = (string) $m;
+                if (str_starts_with($name, 'UTBK:') || in_array($name, $utbkNames, true)) {
+                    $utbkCount++;
+                } else {
+                    $regCount++;
+                }
+            }
+            $regHarga = [1 => 130000, 2 => 220000, 3 => 290000, 4 => 350000, 5 => 400000, 6 => 450000];
+            $utbkStandalone = [1 => 130000, 2 => 230000, 3 => 320000, 4 => 410000, 5 => 490000, 6 => 570000, 7 => 640000];
+            $utbkHemat = [1 => 120000, 2 => 200000, 3 => 280000, 4 => 340000, 5 => 400000, 6 => 450000, 7 => 500000];
+
+            $regTotal = $regCount > 0 ? ($regHarga[$regCount] ?? (400000 + ($regCount - 5) * 50000)) : 0;
+            $utbkTotal = 0;
+            if ($utbkCount > 0) {
+                $utbkTotal = $regCount > 0
+                    ? ($utbkHemat[min($utbkCount, 7)] ?? 500000)
+                    : ($utbkStandalone[min($utbkCount, 7)] ?? 640000);
+            }
+
+            $total = $regTotal + $utbkTotal;
+            if ($total > 0) {
+                return $total;
+            }
+        }
+
         $basePrices = [
             'TK' => 195000,
             'SD Kelas 1-5' => 195000,
             'SD Kelas 6' => 250000,
+            'SD Khusus TKA' => 160000,
             'SD Kelas 6 TKA' => 210000,
             'SMP 1 Mapel' => 110000,
             'SMP 2 Mapel' => 180000,
@@ -567,18 +676,23 @@ class PendaftaranResource extends Resource
             'SMP TKA 2 Mapel' => 210000,
             'SMA 1 Mapel' => 130000,
             'SMA 2 Mapel' => 220000,
-            'SMA 3 Mapel' => 300000,
+            'SMA 3 Mapel' => 290000,
             'SMA 4 Mapel' => 350000,
             'SMA 5 Mapel' => 400000,
             'SMA 6 Mapel' => 450000,
-            'SMA UTBK 1' => 175000,
-            'SMA UTBK 2' => 290000,
-            'SMA UTBK 3' => 390000,
-            'SMA UTBK 4' => 470000,
-            'SMA UTBK+Reg 1' => 210000,
-            'SMA UTBK+Reg 2' => 340000,
-            'SMA UTBK+Reg 3' => 450000,
-            'SMA UTBK+Reg 4' => 540000,
+            'SMA TKA 1 Mapel' => 150000,
+            'SMA TKA 2 Mapel' => 250000,
+            'SMA UTBK 1' => 130000,
+            'SMA UTBK 2' => 230000,
+            'SMA UTBK 3' => 320000,
+            'SMA UTBK 4' => 410000,
+            'SMA UTBK 5' => 490000,
+            'SMA UTBK 6' => 570000,
+            'SMA UTBK 7' => 640000,
+            'SMA UTBK+Reg 1' => 250000,
+            'SMA UTBK+Reg 2' => 330000,
+            'SMA UTBK+Reg 3' => 410000,
+            'SMA UTBK+Reg 4' => 470000,
         ];
 
         $program = trim((string) $record->program_belajar);
@@ -597,9 +711,146 @@ class PendaftaranResource extends Resource
             return 200000;
         }
 
-        $isPrivat = strtoupper(trim((string) $record->kategori_kelas)) === 'PRIVAT';
+        return $base;
+    }
 
-        return $isPrivat ? $base + 140000 : $base;
+    public static function isLockedAfterAccepted(?Pendaftaran $record): bool
+    {
+        return $record !== null && strtoupper(trim((string) $record->status_tindak_lanjut)) === 'DITERIMA';
+    }
+
+    /**
+     * Daftar program belajar terstruktur yang konsisten dengan form pendaftaran publik.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function standardProgramOptions(?string $kategoriKelas = null): array
+    {
+        $isPrivat = strtoupper(trim((string) $kategoriKelas)) === 'PRIVAT';
+        $suffix = static fn (string $price): string => $isPrivat
+            ? 'Privat 90 Menit — Harga Ditentukan Admin'
+            : $price;
+
+        return [
+            'TK (TK A & TK B)' => [
+                'TK' => 'TK — Calistung, Mengaji, B. Inggris (' . $suffix('Rp 195.000/bln') . ')',
+            ],
+            'SD (Kelas 1–6)' => [
+                'SD Kelas 1-5' => 'SD Kelas 1–5 — Semua Mapel (3x/minggu — ' . $suffix('Rp 195.000/bln') . ')',
+                'SD Kelas 6' => 'SD Kelas 6 — Reguler + TKA (4x/minggu — ' . $suffix('Rp 250.000/bln') . ')',
+                'SD Khusus TKA' => 'SD Hanya TKA — 2x Pertemuan/minggu (' . $suffix('Rp 160.000/bln') . ')',
+            ],
+            'SMP (Kelas 7–9)' => [
+                'SMP 1 Mapel' => 'SMP — 1 Mata Pelajaran (' . $suffix('Rp 110.000/bln') . ')',
+                'SMP 2 Mapel' => 'SMP — 2 Mata Pelajaran (' . $suffix('Rp 180.000/bln') . ')',
+                'SMP 3 Mapel' => 'SMP — 3 Mata Pelajaran (' . $suffix('Rp 240.000/bln') . ')',
+                'SMP 4 Mapel' => 'SMP — 4 Mata Pelajaran (' . $suffix('Rp 290.000/bln') . ')',
+                'SMP 5 Mapel' => 'SMP — 5 Mata Pelajaran (' . $suffix('Rp 340.000/bln') . ')',
+                'SMP 6 Mapel' => 'SMP — 6 Mata Pelajaran (' . $suffix('Rp 390.000/bln') . ')',
+                'SMP TKA 1 Mapel' => 'SMP — 1 TKA (Kelas 8 & 9) (' . $suffix('Rp 130.000/bln') . ')',
+                'SMP TKA 2 Mapel' => 'SMP — 2 TKA (Kelas 8 & 9) (' . $suffix('Rp 210.000/bln') . ')',
+            ],
+            'SMA / SMK & UTBK' => [
+                'SMA 1 Mapel' => 'SMA / SMK — 1 Mata Pelajaran (' . $suffix('Rp 130.000/bln') . ')',
+                'SMA 2 Mapel' => 'SMA / SMK — 2 Mata Pelajaran (' . $suffix('Rp 220.000/bln') . ')',
+                'SMA 3 Mapel' => 'SMA / SMK — 3 Mata Pelajaran (' . $suffix('Rp 290.000/bln') . ')',
+                'SMA 4 Mapel' => 'SMA / SMK — 4 Mata Pelajaran (' . $suffix('Rp 350.000/bln') . ')',
+                'SMA 5 Mapel' => 'SMA / SMK — 5 Mata Pelajaran (' . $suffix('Rp 400.000/bln') . ')',
+                'SMA 6 Mapel' => 'SMA / SMK — 6 Mata Pelajaran (' . $suffix('Rp 450.000/bln') . ')',
+                'SMA TKA 1 Mapel' => 'SMA / SMK — 1 Mapel TKA (Kelas 11) (' . $suffix('Rp 150.000/bln') . ')',
+                'SMA TKA 2 Mapel' => 'SMA / SMK — 2 Mapel TKA (Kelas 11) (' . $suffix('Rp 250.000/bln') . ')',
+                'SMA Kelas 12 / UTBK' => 'SMA / SMK — Kelas 12 / Alumni / Persiapan UTBK',
+            ],
+        ];
+    }
+
+    /**
+     * Daftar datar program standar untuk pencocokan cepat.
+     *
+     * @return array<string, string>
+     */
+    public static function flatProgramOptions(?string $kategoriKelas = null): array
+    {
+        return array_merge(...array_values(self::standardProgramOptions($kategoriKelas)));
+    }
+
+    /**
+     * Pilihan Minat Program dengan preservasi nilai historis record yang sudah tersimpan.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function minatProgramOptions(?Pendaftaran $record = null): array
+    {
+        $grouped = self::standardProgramOptions($record?->kategori_kelas);
+        $flat = self::flatProgramOptions($record?->kategori_kelas);
+        $current = $record?->minat_program;
+
+        if (filled($current) && ! array_key_exists($current, $flat)) {
+            return array_merge(
+                ['Pilihan Tersimpan Saat Ini (Data Lama)' => [$current => $current]],
+                $grouped
+            );
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * Pilihan paket pendaftaran dengan preservasi nilai historis.
+     *
+     * @return array<string, string>
+     */
+    public static function paketPendaftaranOptions(?Pendaftaran $record = null): array
+    {
+        $options = [
+            'Hanya Pendaftaran' => 'Hanya Pendaftaran (Rp 35.000)',
+            'Dengan Kaos (+Rp75.000)' => 'Dengan Kaos (+Rp75.000)',
+        ];
+
+        $current = $record?->paket_pendaftaran;
+        if (filled($current) && ! array_key_exists($current, $options)) {
+            $options[$current] = "{$current} (Data Lama)";
+        }
+
+        return $options;
+    }
+
+    /**
+     * Pilihan ukuran kaos terstruktur (Kids & Dewasa) dengan preservasi nilai historis.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function ukuranKaosOptions(?Pendaftaran $record = null): array
+    {
+        $grouped = [
+            'Ukuran Anak (Kids)' => [
+                'Kids XS' => 'Kids XS (27 x 40 cm)',
+                'Kids S' => 'Kids S (31 x 44 cm)',
+                'Kids M' => 'Kids M (36 x 48 cm)',
+                'Kids L' => 'Kids L (40 x 52 cm)',
+                'Kids XL' => 'Kids XL (44 x 56 cm)',
+            ],
+            'Ukuran Dewasa' => [
+                'Dewasa XS' => 'Dewasa XS (64 x 44 cm)',
+                'Dewasa S' => 'Dewasa S (67 x 46 cm)',
+                'Dewasa M' => 'Dewasa M (69 x 49 cm)',
+                'Dewasa L' => 'Dewasa L (72 x 52 cm)',
+                'Dewasa XL' => 'Dewasa XL (75 x 55 cm)',
+                'Dewasa 2XL' => 'Dewasa 2XL (78 x 58 cm)',
+            ],
+        ];
+
+        $flat = array_merge(...array_values($grouped));
+        $current = $record?->ukuran_kaos;
+
+        if (filled($current) && ! array_key_exists($current, $flat)) {
+            return array_merge(
+                ['Data Lama' => [$current => "{$current} (Data Lama)"]],
+                $grouped
+            );
+        }
+
+        return $grouped;
     }
 
     public static function getRelations(): array

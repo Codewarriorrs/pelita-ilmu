@@ -8,6 +8,9 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property ?Carbon $tanggal_masuk
+ * @property ?int $nominal_pendaftaran
+ * @property ?string $metode_bayar_pendaftaran
+ * @property ?Carbon $tanggal_bayar_pendaftaran
  * @property ?array<int, string> $pilihan_mapel
  * @property-read array<int, string> $mapel_list
  * @property-read string $formatted_wa
@@ -19,6 +22,13 @@ class Pendaftaran extends Model
     use HasFactory;
 
     protected $table = 'pendaftaran';
+
+    /** @var list<string> */
+    public const LOCKED_AFTER_ACCEPTED_FIELDS = [
+        'paket_pendaftaran',
+        'ukuran_kaos',
+        'minat_program',
+    ];
 
     protected $fillable = [
         'nama_lengkap',
@@ -36,6 +46,9 @@ class Pendaftaran extends Model
         'minat_program',
         'paket_pendaftaran',
         'ukuran_kaos',
+        'nominal_pendaftaran',
+        'metode_bayar_pendaftaran',
+        'tanggal_bayar_pendaftaran',
         'nomor_wa',
         'status_tindak_lanjut',
         'tanggal_masuk',
@@ -44,6 +57,8 @@ class Pendaftaran extends Model
     protected $casts = [
         'tanggal_lahir' => 'date',
         'tanggal_masuk' => 'datetime',
+        'nominal_pendaftaran' => 'integer',
+        'tanggal_bayar_pendaftaran' => 'datetime',
         'pilihan_mapel' => 'array',
     ];
 
@@ -52,6 +67,19 @@ class Pendaftaran extends Model
      */
     protected static function booted(): void
     {
+        static::updating(function (Pendaftaran $pendaftaran): void {
+            $originalStatus = strtoupper(trim((string) $pendaftaran->getOriginal('status_tindak_lanjut')));
+            if ($originalStatus !== 'DITERIMA') {
+                return;
+            }
+
+            foreach (self::LOCKED_AFTER_ACCEPTED_FIELDS as $lockedField) {
+                if ($pendaftaran->isDirty($lockedField)) {
+                    $pendaftaran->setAttribute($lockedField, $pendaftaran->getOriginal($lockedField));
+                }
+            }
+        });
+
         static::updated(function (Pendaftaran $pendaftaran) {
             if ($pendaftaran->wasChanged('status_tindak_lanjut')) {
                 $oldStatus = $pendaftaran->getOriginal('status_tindak_lanjut');

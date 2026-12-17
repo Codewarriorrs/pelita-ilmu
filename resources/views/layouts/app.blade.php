@@ -741,6 +741,37 @@
 
                 observer.observe(heroCta);
             })();
+
+            // Global NEW badge auto-dismiss via localStorage
+            (function() {
+                function hideSeenBadges() {
+                    try {
+                        const seen = JSON.parse(localStorage.getItem('pelita_seen_badges') || '[]');
+                        seen.forEach((key) => {
+                            document.querySelectorAll('[data-new-badge="' + key + '"]').forEach((el) => {
+                                el.style.display = 'none';
+                            });
+                        });
+                    } catch (e) {}
+                }
+                document.addEventListener('DOMContentLoaded', hideSeenBadges);
+                document.addEventListener('click', function(e) {
+                    const target = e.target.closest('[data-new-badge], [data-dismiss-new-badge]');
+                    if (!target) return;
+                    const key = target.getAttribute('data-dismiss-new-badge') || target.getAttribute('data-new-badge');
+                    if (!key) return;
+                    try {
+                        const seen = JSON.parse(localStorage.getItem('pelita_seen_badges') || '[]');
+                        if (!seen.includes(key)) {
+                            seen.push(key);
+                            localStorage.setItem('pelita_seen_badges', JSON.stringify(seen));
+                        }
+                    } catch (err) {}
+                    document.querySelectorAll('[data-new-badge="' + key + '"]').forEach((el) => {
+                        el.style.display = 'none';
+                    });
+                });
+            })();
         </script>
     </body>
 </html>

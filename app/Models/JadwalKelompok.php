@@ -26,6 +26,9 @@ class JadwalKelompok extends Model
 
     protected $fillable = [
         'kelompok_id',
+        'tentor_id',
+        'created_by',
+        'updated_by',
         'tanggal_sesi',
         'jam_mulai',
         'jam_selesai',
@@ -40,11 +43,50 @@ class JadwalKelompok extends Model
         'tanggal_sesi' => 'date',
     ];
 
-    /**
-     * Cek apakah waktu sesi sedang berlangsung (dalam rentang jam mulai s.d. jam selesai WIB).
-     */
-    public function canDoPresensi(): bool
+    protected static function booted(): void
     {
+        static::creating(function (JadwalKelompok $jadwal) {
+            if (auth()->check()) {
+                $jadwal->created_by ??= auth()->id();
+                $jadwal->updated_by ??= auth()->id();
+            }
+        });
+
+        static::updating(function (JadwalKelompok $jadwal) {
+            if (auth()->check()) {
+                $jadwal->updated_by = auth()->id();
+            }
+        });
+
+        static::created(function (JadwalKelompok $jadwal) {
+            $kelompokNama = $jadwal->kelompok?->nama_kelompok ?? "Kelompok #{$jadwal->kelompok_id}";
+            $tgl = $jadwal->tanggal_sesi?->format('d/m/Y') ?? '-';
+            ActivityLog::record('Buat Sesi Jadwal', "Membuat sesi {$kelompokNama} tanggal {$tgl}", $jadwal);
+        });
+
+        static::updated(function (JadwalKelompok $jadwal) {
+            $kelompokNama = $jadwal->kelompok?->nama_kelompok ?? "Kelompok #{$jadwal->kelompok_id}";
+            $tgl = $jadwal->tanggal_sesi?->format('d/m/Y') ?? '-';
+            ActivityLog::record('Ubah Sesi Jadwal', "Memperbarui sesi {$kelompokNama} tanggal {$tgl}", $jadwal);
+        });
+
+        static::deleted(function (JadwalKelompok $jadwal) {
+            $kelompokNama = $jadwal->kelompok?->nama_kelompok ?? "Kelompok #{$jadwal->kelompok_id}";
+            $tgl = $jadwal->tanggal_sesi?->format('d/m/Y') ?? '-';
+            ActivityLog::record('Hapus Sesi Jadwal', "Menghapus sesi {$kelompokNama} tanggal {$tgl}");
+        });
+    }
+
+    /**
+     * Cek apakah presensi diizinkan: Admin bebas kapan saja, Tentor dalam rentang jam mulai s.d. +30 menit setelah jam selesai (WIB).
+     */
+    public function canDoPresensi(?User $user = null): bool
+    {
+        $user = $user ?? auth()->user();
+        if ($user?->isAdmin()) {
+            return true;
+        }
+
         if (! $this->tanggal_sesi) {
             return false;
         }
@@ -53,15 +95,20 @@ class JadwalKelompok extends Model
         $jamMulai = $this->effective_jam_mulai ?? '00:00:00';
         $jamSelesai = $this->effective_jam_selesai ?? '23:59:59';
 
-        $sesiStartTime = \Illuminate\Support\Carbon::parse("{$sesiDate} {$jamMulai}", 'Asia/Jakarta');
-        $sesiEndTime = \Illuminate\Support\Carbon::parse("{$sesiDate} {$jamSelesai}", 'Asia/Jakarta');
-        $now = \Illuminate\Support\Carbon::now('Asia/Jakarta');
+        $sesiStartTime = Carbon::parse("{$sesiDate} {$jamMulai}", 'Asia/Jakarta');
+        $sesiEndTime = Carbon::parse("{$sesiDate} {$jamSelesai}", 'Asia/Jakarta')->addMinutes(30);
+        $now = Carbon::now('Asia/Jakarta');
 
         return $now->gte($sesiStartTime) && $now->lte($sesiEndTime);
     }
 
-    public function getPresensiStatusText(): string
+    public function getPresensiStatusText(?User $user = null): string
     {
+        $user = $user ?? auth()->user();
+        if ($user?->isAdmin()) {
+            return 'Isi / Edit Presensi (Akses Penuh Admin)';
+        }
+
         if (! $this->tanggal_sesi) {
             return 'Tanggal sesi belum ditentukan';
         }
@@ -70,9 +117,9 @@ class JadwalKelompok extends Model
         $jamMulai = $this->effective_jam_mulai ?? '00:00:00';
         $jamSelesai = $this->effective_jam_selesai ?? '23:59:59';
 
-        $sesiStart = \Illuminate\Support\Carbon::parse("{$sesiDate} {$jamMulai}", 'Asia/Jakarta');
-        $sesiEnd = \Illuminate\Support\Carbon::parse("{$sesiDate} {$jamSelesai}", 'Asia/Jakarta');
-        $now = \Illuminate\Support\Carbon::now('Asia/Jakarta');
+        $sesiStart = Carbon::parse("{$sesiDate} {$jamMulai}", 'Asia/Jakarta');
+        $sesiEndWithGrace = Carbon::parse("{$sesiDate} {$jamSelesai}", 'Asia/Jakarta')->addMinutes(30);
+        $now = Carbon::now('Asia/Jakarta');
 
         if ($now->lt($sesiStart)) {
             $jam = substr($jamMulai, 0, 5);
@@ -80,12 +127,12 @@ class JadwalKelompok extends Model
             return "Presensi terkunci. Sesi baru dibuka pada {$tgl} pk {$jam} WIB.";
         }
 
-        if ($now->gt($sesiEnd)) {
-            $jam = substr($jamSelesai, 0, 5);
-            return "Presensi ditutup. Waktu sesi telah berakhir pada pk {$jam} WIB.";
+        if ($now->gt($sesiEndWithGrace)) {
+            $jamTutup = $sesiEndWithGrace->format('H:i');
+            return "Presensi ditutup. Batas toleransi (+30 menit) berakhir pada pk {$jamTutup} WIB.";
         }
 
-        return 'Isi / Edit Presensi (Sesi Sedang Berlangsung)';
+        return 'Isi / Edit Presensi (Aktif s.d. +30 menit setelah selesai)';
     }
 
     public function getEffectiveJamMulaiAttribute(): ?string
@@ -106,11 +153,26 @@ class JadwalKelompok extends Model
         return $this->belongsTo(Kelompok::class, 'kelompok_id');
     }
 
+    public function tentor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tentor_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
     /**
      * @return HasMany<DetailPresensi, $this>
      */
     public function detailPresensi(): HasMany
-{
-    return $this->hasMany(DetailPresensi::class, 'jadwal_id');
-}
+    {
+        return $this->hasMany(DetailPresensi::class, 'jadwal_id');
+    }
 }

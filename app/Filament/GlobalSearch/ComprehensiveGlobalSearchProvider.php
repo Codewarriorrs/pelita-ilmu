@@ -149,7 +149,6 @@ class ComprehensiveGlobalSearchProvider implements GlobalSearchProvider
         }
 
         $siswas = Siswa::query()
-            ->when($isTentor, fn ($q) => $q->whereHas('kelompok', fn ($kq) => $kq->where('tentor_id', $user->id)))
             ->where(function ($q) use ($lowerQuery) {
                 $q->whereRaw('LOWER(nama_lengkap) LIKE ?', ["%{$lowerQuery}%"])
                     ->orWhereRaw('LOWER(asal_sekolah) LIKE ?', ["%{$lowerQuery}%"])
@@ -178,13 +177,11 @@ class ComprehensiveGlobalSearchProvider implements GlobalSearchProvider
         }
 
         $kelompoks = Kelompok::query()
-            ->with(['mapel', 'tentor'])
-            ->when($isTentor, fn ($q) => $q->where('tentor_id', $user->id))
+            ->with(['mapel'])
             ->where(function ($q) use ($lowerQuery) {
                 $q->whereRaw('LOWER(nama_kelompok) LIKE ?', ["%{$lowerQuery}%"])
                     ->orWhereRaw('LOWER(jadwal_hari) LIKE ?', ["%{$lowerQuery}%"])
-                    ->orWhereHas('mapel', fn ($mq) => $mq->whereRaw('LOWER(nama_mapel) LIKE ?', ["%{$lowerQuery}%"]))
-                    ->orWhereHas('tentor', fn ($tq) => $tq->whereRaw('LOWER(name) LIKE ?', ["%{$lowerQuery}%"]));
+                    ->orWhereHas('mapel', fn ($mq) => $mq->whereRaw('LOWER(nama_mapel) LIKE ?', ["%{$lowerQuery}%"]));
             })
             ->limit(5)
             ->get();

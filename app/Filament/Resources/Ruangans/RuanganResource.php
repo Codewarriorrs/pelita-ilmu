@@ -51,6 +51,7 @@ class RuanganResource extends Resource
                 TextInput::make('kapasitas')
                     ->label('Kapasitas (Murid)')
                     ->numeric()
+                    ->minValue(1)
                     ->default(10)
                     ->suffix('Siswa'),
 
@@ -75,22 +76,26 @@ class RuanganResource extends Resource
                     ->label('Nama Ruangan')
                     ->searchable()
                     ->sortable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->toggleable(),
 
                 TextColumn::make('kapasitas')
                     ->label('Kapasitas')
                     ->suffix(' Siswa')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('fasilitas')
                     ->label('Fasilitas')
                     ->placeholder('-')
-                    ->limit(40),
+                    ->limit(40)
+                    ->toggleable(),
 
                 TextColumn::make('keterangan')
                     ->label('Keterangan')
                     ->placeholder('-')
-                    ->limit(30),
+                    ->limit(30)
+                    ->toggleable(),
             ])
             ->actions([
                 EditAction::make()->iconButton(),

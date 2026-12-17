@@ -97,19 +97,6 @@ class KelompokResource extends Resource
                     ])
                     ->required(),
 
-                // 2. Relasi BelongsTo ke User (Hanya yang ber-role TENTOR)
-                Select::make('tentor_id')
-                    ->label('Tentor Pengampu')
-                    ->relationship(
-                        name: 'tentor',
-                        titleAttribute: 'name',
-                        modifyQueryUsing: fn (Builder $query) => $query->where('role', 'TENTOR')
-                            ->orWhereHas('roles', fn ($q) => $q->where('name', 'TENTOR'))
-                    )
-                    ->searchable()
-                    ->preload()
-                    ->required(),
-
                 Select::make('jenjang')
                     ->label('Jenjang')
                     ->options([
@@ -118,13 +105,26 @@ class KelompokResource extends Resource
                         'SMP' => 'SMP',
                         'SMA' => 'SMA',
                     ])
+                    ->live()
+                    ->afterStateUpdated(fn ($set) => $set('tingkat_kelas', null))
                     ->placeholder('-- Pilih Jenjang --')
-                    ->searchable(),
+                    ->searchable()
+                    ->required(),
 
-                TextInput::make('tingkat_kelas')
+                Select::make('tingkat_kelas')
                     ->label('Tingkat Kelas')
-                    ->placeholder('Contoh: Kelas 10 SMA / Kelas 7 SMP')
-                    ->maxLength(100),
+                    ->options(function ($get): array {
+                        return match ($get('jenjang')) {
+                            'TK' => ['TK A' => 'TK A', 'TK B' => 'TK B'],
+                            'SD' => ['1 SD' => '1 SD', '2 SD' => '2 SD', '3 SD' => '3 SD', '4 SD' => '4 SD', '5 SD' => '5 SD', '6 SD' => '6 SD'],
+                            'SMP' => ['7 SMP' => '7 SMP', '8 SMP' => '8 SMP', '9 SMP' => '9 SMP'],
+                            'SMA' => ['10 SMA' => '10 SMA', '11 SMA' => '11 SMA', '12 SMA' => '12 SMA', 'Alumni' => 'Alumni'],
+                            default => [],
+                        };
+                    })
+                    ->placeholder('-- Pilih Tingkat Kelas --')
+                    ->searchable()
+                    ->required(),
 
                 TextInput::make('jadwal_hari')
                     ->label('Jadwal Hari')
@@ -144,7 +144,7 @@ class KelompokResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn($query) => $query->with(['mapel', 'tentor']))
+            ->modifyQueryUsing(fn($query) => $query->with(['mapel']))
             ->defaultPaginationPageOption(10)
             ->columns([
                 TextColumn::make('nama_kelompok')
@@ -154,7 +154,8 @@ class KelompokResource extends Resource
 
                 TextColumn::make('mapel.nama_mapel')
                     ->label('Mata Pelajaran')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('jenjang')
                     ->label('Jenjang')
@@ -166,30 +167,30 @@ class KelompokResource extends Resource
                         'SMA' => 'success',
                         default => 'gray',
                     })
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('tingkat_kelas')
                     ->label('Kelas')
                     ->default('-')
-                    ->searchable(),
-
-                TextColumn::make('tentor.name')
-                    ->label('Tentor')
-                    ->sortable()
-                    ->visible(fn () => auth()->user()?->isAdmin() ?? false),
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('jadwal_hari')
-                    ->label('Hari'),
+                    ->label('Hari')
+                    ->toggleable(),
 
                 TextColumn::make('jam_mulai')
                     ->label('Jam')
-                    ->formatStateUsing(fn ($record) => substr($record->jam_mulai, 0, 5) . ' - ' . substr($record->jam_selesai, 0, 5)),
+                    ->formatStateUsing(fn ($record) => substr($record->jam_mulai, 0, 5) . ' - ' . substr($record->jam_selesai, 0, 5))
+                    ->toggleable(),
 
                 // Menghitung jumlah siswa dalam kelompok
                 TextColumn::make('siswa_count')
                     ->counts('siswa')
                     ->label('Jml Siswa')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('jenjang')
@@ -203,7 +204,7 @@ class KelompokResource extends Resource
             ])
             ->actions([
                 ViewAction::make()->iconButton(),
-                EditAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? false),
+                EditAction::make()->iconButton(),
                 DeleteAction::make()->iconButton()->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])
             ->bulkActions([
@@ -222,16 +223,7 @@ class KelompokResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
-
-        /** @var \App\Models\User|null $user */
-        $user = auth()->user();
-
-        if ($user && $user->isTentor()) {
-            $query->where('tentor_id', $user->id);
-        }
-
-        return $query;
+        return parent::getEloquentQuery();
     }
 
     public static function getPages(): array
