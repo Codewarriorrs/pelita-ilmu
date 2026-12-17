@@ -47,11 +47,10 @@ class AdminPanelProvider extends PanelProvider
                     <div class="mt-4 text-center">
                         <a href="' . route('password.request-change') . '"
                            data-dismiss-new-badge="login_request_pw"
-                           class="relative inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-900 hover:underline px-3 py-1.5 rounded-lg">
+                           class="login-request-pw-link">
                             <span>Lupa / Ajukan Ubah Password ke Admin?</span>
                             <span data-new-badge="login_request_pw"
-                                  class="new-feature-badge px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-black"
-                                  style="background-color: #009688; color: #FFE500;">NEW</span>
+                                  class="new-feature-badge">NEW</span>
                         </a>
                     </div>
                 '),
@@ -85,6 +84,40 @@ class AdminPanelProvider extends PanelProvider
                     <style>
                         :root, html, body {
                             color-scheme: light !important;
+                        }
+                        .login-request-pw-link {
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 6px;
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: #0f766e;
+                            padding: 6px 12px;
+                            border-radius: 8px;
+                            text-decoration: none;
+                        }
+                        .login-request-pw-link:hover span:first-child {
+                            color: #134e4a;
+                            text-decoration: underline;
+                        }
+                        .new-feature-badge {
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            background-color: #009688;
+                            color: #FFE500;
+                            font-size: 9px;
+                            font-weight: 800;
+                            line-height: 1;
+                            letter-spacing: 0.06em;
+                            text-transform: uppercase;
+                            padding: 4px 8px;
+                            border-radius: 9999px;
+                            border: 1.5px solid #000000;
+                            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+                            text-decoration: none !important;
+                            flex-shrink: 0;
                         }
                         /* ===== LOGIN PAGE BRAND LOGO (6rem) ===== */
                         .fi-simple-layout .fi-logo,
