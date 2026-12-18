@@ -29,8 +29,29 @@ class Kelompok extends Model
         'jam_selesai',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (self $kelompok): void {
+            if ($kelompok->mapel_id && ! $kelompok->relationLoaded('mapel')) {
+                $kelompok->load('mapel');
+            }
+
+            $resolvedJenjang = $kelompok->resolvedJenjang();
+            if ($resolvedJenjang !== null) {
+                $kelompok->jenjang = $resolvedJenjang;
+            }
+
+            if (blank($kelompok->tingkat_kelas)) {
+                $resolvedTingkat = $kelompok->resolvedTingkatKelas();
+                if ($resolvedTingkat !== null) {
+                    $kelompok->tingkat_kelas = $resolvedTingkat;
+                }
+            }
+        });
+    }
+
     /**
-     * Ekstrak jenjang dan tingkat kelas dari string kelas/kategori.
+     * Ekstrak jenjang dan tingkat kelas dari string kelas/kategori dengan word-boundary tegas.
      *
      * @return array{jenjang: ?string, tingkat: ?string}
      */
@@ -38,54 +59,178 @@ class Kelompok extends Model
     {
         $kelasUpper = strtoupper(trim((string) $rawKelas));
         $katUpper = strtoupper(trim((string) $rawKategori));
-        $combined = trim($kelasUpper . ' ' . $katUpper);
 
-        if ($combined === '') {
+        if ($kelasUpper === '' && $katUpper === '') {
             return ['jenjang' => null, 'tingkat' => null];
         }
 
-        if (str_contains($kelasUpper, 'TK A')) {
-            return ['jenjang' => 'TK', 'tingkat' => 'TK A'];
-        }
-        if (str_contains($kelasUpper, 'TK B')) {
-            return ['jenjang' => 'TK', 'tingkat' => 'TK B'];
-        }
-        if (str_contains($combined, 'TK') || str_contains($combined, 'PAUD')) {
-            return ['jenjang' => 'TK', 'tingkat' => null];
+        if ($kelasUpper !== '') {
+            if (preg_match('/\bTK(?:\s+|-)A\b/i', $kelasUpper)) {
+                return ['jenjang' => 'TK', 'tingkat' => 'TK A'];
+            }
+            if (preg_match('/\bTK(?:\s+|-)B\b/i', $kelasUpper)) {
+                return ['jenjang' => 'TK', 'tingkat' => 'TK B'];
+            }
+            if (preg_match('/\b(?:TK|PAUD)\b/i', $kelasUpper)) {
+                return ['jenjang' => 'TK', 'tingkat' => null];
+            }
+
+            if (preg_match('/\b(10|11|12|[1-9])\s*-\s*(10|11|12|[1-9])\b/', $kelasUpper, $rangeMatch)) {
+                $endNum = (int) $rangeMatch[2];
+                $jenjang = match (true) {
+                    $endNum <= 6 => 'SD',
+                    $endNum <= 9 => 'SMP',
+                    default => 'SMA',
+                };
+
+                return ['jenjang' => $jenjang, 'tingkat' => null];
+            }
+
+            $explicitNum = null;
+            if (preg_match('/\b(?:KELAS|KLS)\.?\s*(10|11|12|[1-9])\b/i', $kelasUpper, $m)) {
+                $explicitNum = (int) $m[1];
+            } elseif (preg_match('/\b(10|11|12|[1-9])\s*(?:SD|SMP|SMA|SMK)\b/i', $kelasUpper, $m)) {
+                $explicitNum = (int) $m[1];
+            } elseif (preg_match('/\b(?:SD|SMP|SMA|SMK)\s*(?:KLS|KELAS)?\.?\s*(10|11|12|[1-9])\b/i', $kelasUpper, $m)) {
+                $explicitNum = (int) $m[1];
+            }
+
+            if ($explicitNum !== null) {
+                $jenjang = match (true) {
+                    $explicitNum <= 6 => 'SD',
+                    $explicitNum <= 9 => 'SMP',
+                    default => 'SMA',
+                };
+
+                return ['jenjang' => $jenjang, 'tingkat' => (string) $explicitNum];
+            }
+
+            if (preg_match('/\b(?:ALUMNI|GAP\s*YEAR|UTBK|SNBT)\b|PK\s*&\s*PM/i', $kelasUpper)) {
+                return ['jenjang' => 'SMA', 'tingkat' => 'ALUMNI'];
+            }
+
+            if (preg_match('/\bSD\b/i', $kelasUpper)) {
+                return ['jenjang' => 'SD', 'tingkat' => null];
+            }
+            if (preg_match('/\bSMP\b/i', $kelasUpper)) {
+                return ['jenjang' => 'SMP', 'tingkat' => null];
+            }
+            if (preg_match('/\b(?:SMA|SMK)\b/i', $kelasUpper)) {
+                return ['jenjang' => 'SMA', 'tingkat' => null];
+            }
+
+            if (preg_match('/\b(10|11|12|[1-9])\b/', $kelasUpper, $m)) {
+                $num = (int) $m[1];
+                $jenjang = match (true) {
+                    $num <= 6 => 'SD',
+                    $num <= 9 => 'SMP',
+                    default => 'SMA',
+                };
+
+                return ['jenjang' => $jenjang, 'tingkat' => (string) $num];
+            }
         }
 
-        if (str_contains($kelasUpper, 'ALUMNI') || str_contains($kelasUpper, 'GAP YEAR')) {
-            return ['jenjang' => 'SMA', 'tingkat' => 'ALUMNI'];
-        }
+        if ($katUpper !== '') {
+            if (preg_match('/\bTK(?:\s+|-)A\b/i', $katUpper)) {
+                return ['jenjang' => 'TK', 'tingkat' => 'TK A'];
+            }
+            if (preg_match('/\bTK(?:\s+|-)B\b/i', $katUpper)) {
+                return ['jenjang' => 'TK', 'tingkat' => 'TK B'];
+            }
+            if (preg_match('/\b(?:TK|PAUD)\b/i', $katUpper)) {
+                return ['jenjang' => 'TK', 'tingkat' => null];
+            }
+            if (preg_match('/\b(10|11|12|[1-9])\s*(?:SD|SMP|SMA|SMK)\b/i', $katUpper, $m)) {
+                $num = (int) $m[1];
+                $jenjang = match (true) {
+                    $num <= 6 => 'SD',
+                    $num <= 9 => 'SMP',
+                    default => 'SMA',
+                };
 
-        $num = null;
-        if (preg_match('/\b(10|11|12|[1-9])\b/', $kelasUpper, $m)) {
-            $num = (int) $m[1];
-        } elseif (preg_match('/\b(10|11|12|[1-9])\s*(SD|SMP|SMA|SMK)\b/', $katUpper, $m)) {
-            $num = (int) $m[1];
-        }
-
-        if ($num !== null) {
-            $jenjang = match (true) {
-                $num <= 6 => 'SD',
-                $num <= 9 => 'SMP',
-                default => 'SMA',
-            };
-
-            return ['jenjang' => $jenjang, 'tingkat' => (string) $num];
-        }
-
-        if (str_contains($combined, 'SD')) {
-            return ['jenjang' => 'SD', 'tingkat' => null];
-        }
-        if (str_contains($combined, 'SMP')) {
-            return ['jenjang' => 'SMP', 'tingkat' => null];
-        }
-        if (str_contains($combined, 'SMA') || str_contains($combined, 'SMK') || str_contains($combined, 'UTBK') || str_contains($combined, 'SNBT')) {
-            return ['jenjang' => 'SMA', 'tingkat' => null];
+                return ['jenjang' => $jenjang, 'tingkat' => (string) $num];
+            }
+            if (preg_match('/\bSD\b/i', $katUpper)) {
+                return ['jenjang' => 'SD', 'tingkat' => null];
+            }
+            if (preg_match('/\bSMP\b/i', $katUpper)) {
+                return ['jenjang' => 'SMP', 'tingkat' => null];
+            }
+            if (preg_match('/\b(?:SMA|SMK|UTBK|SNBT|ALUMNI)\b/i', $katUpper)) {
+                return ['jenjang' => 'SMA', 'tingkat' => null];
+            }
         }
 
         return ['jenjang' => null, 'tingkat' => null];
+    }
+
+    /**
+     * Resolusi jenjang & tingkat kelas otoritatif kelompok belajar (mencegah salah klasifikasi seperti MTK -> TK).
+     *
+     * @return array{jenjang: ?string, tingkat: ?string}
+     */
+    public function resolvedClassScope(): array
+    {
+        $primaryText = trim(implode(' ', array_filter([
+            $this->tingkat_kelas,
+            $this->nama_kelompok,
+            $this->relationLoaded('mapel') ? $this->mapel?->nama_mapel : null,
+        ])));
+
+        $dbJenjang = strtoupper(trim((string) $this->jenjang));
+        if (in_array($dbJenjang, ['SMK', 'UTBK', 'SNBT'], true)) {
+            $dbJenjang = 'SMA';
+        }
+
+        return self::resolveClassScope($primaryText, $dbJenjang ?: null);
+    }
+
+    public function resolvedJenjang(): ?string
+    {
+        return $this->resolvedClassScope()['jenjang'];
+    }
+
+    public function resolvedTingkatKelas(): ?string
+    {
+        $scope = $this->resolvedClassScope();
+        $raw = trim((string) $this->tingkat_kelas);
+
+        if ($scope['tingkat'] === 'ALUMNI') {
+            return str_contains(strtoupper($raw), 'ALUMNI') ? 'Alumni' : ($raw ?: 'Alumni');
+        }
+
+        if (in_array($scope['tingkat'], ['TK A', 'TK B'], true)) {
+            return $scope['tingkat'];
+        }
+
+        if ($scope['tingkat'] !== null && $scope['jenjang'] !== null) {
+            return "{$scope['tingkat']} {$scope['jenjang']}";
+        }
+
+        return $raw !== '' ? $raw : null;
+    }
+
+    /**
+     * Ambil ID seluruh kelompok belajar pada jenjang tertentu (TK, SD, SMP, SMA).
+     *
+     * @return list<int>
+     */
+    public static function matchingIdsForJenjang(string $jenjang): array
+    {
+        $target = strtoupper(trim($jenjang));
+        if (! in_array($target, ['TK', 'SD', 'SMP', 'SMA'], true)) {
+            return [];
+        }
+
+        return self::query()
+            ->with(['mapel'])
+            ->get(['id', 'nama_kelompok', 'jenjang', 'tingkat_kelas', 'mapel_id'])
+            ->filter(fn (self $kelompok): bool => $kelompok->resolvedJenjang() === $target)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
     }
 
     /**
@@ -101,16 +246,10 @@ class Kelompok extends Model
             return false;
         }
 
-        $gJenjang = strtoupper(trim((string) $this->jenjang)) ?: null;
-        $groupText = trim(($this->tingkat_kelas ?? '') . ' ' . ($this->nama_kelompok ?? ''));
-        $groupScope = self::resolveClassScope($this->tingkat_kelas ?: $this->nama_kelompok, $gJenjang);
-        $gJenjang ??= $groupScope['jenjang'];
+        $groupScope = $this->resolvedClassScope();
+        $gJenjang = $groupScope['jenjang'];
         $gTingkat = $groupScope['tingkat'];
-
-        if ($gJenjang === 'UTBK') {
-            $gJenjang = 'SMA';
-            $gTingkat ??= 'ALUMNI';
-        }
+        $groupText = trim(($this->tingkat_kelas ?? '') . ' ' . ($this->nama_kelompok ?? ''));
 
         if ($sJenjang !== null && $gJenjang !== null && $sJenjang !== $gJenjang) {
             return false;
@@ -127,6 +266,19 @@ class Kelompok extends Model
             || str_contains($upperGroupText, 'UTBK')
             || str_contains($upperGroupText, 'SNBT')
             || str_contains($upperGroupText, 'PK&PM');
+        $isTkaGroup = str_contains($upperGroupText, 'TKA');
+
+        if ($sJenjang === 'SMP' && $sTingkat === '7' && $isTkaGroup) {
+            return false;
+        }
+
+        if ($sJenjang === 'SMA' && in_array($sTingkat, ['10', '11'], true) && $isUtbkOrAlumniGroup) {
+            return false;
+        }
+
+        if ($sJenjang === 'SMA' && $sTingkat === '10' && $isTkaGroup) {
+            return false;
+        }
 
         if ($sTingkat === 'ALUMNI') {
             return $isUtbkOrAlumniGroup || $gTingkat === '12';
@@ -160,7 +312,8 @@ class Kelompok extends Model
         }
 
         return self::query()
-            ->get(['id', 'nama_kelompok', 'jenjang', 'tingkat_kelas'])
+            ->with(['mapel'])
+            ->get(['id', 'nama_kelompok', 'jenjang', 'tingkat_kelas', 'mapel_id'])
             ->filter(fn (self $kelompok): bool => $kelompok->matchesStudentClass($siswaKelas, $siswaKategori))
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)

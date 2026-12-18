@@ -103,7 +103,7 @@ class KelompokResource extends Resource
                         'TK' => 'TK',
                         'SD' => 'SD',
                         'SMP' => 'SMP',
-                        'SMA' => 'SMA',
+                        'SMA' => 'SMA/SMK',
                     ])
                     ->live()
                     ->afterStateUpdated(fn ($set) => $set('tingkat_kelas', null))
@@ -118,7 +118,7 @@ class KelompokResource extends Resource
                             'TK' => ['TK A' => 'TK A', 'TK B' => 'TK B'],
                             'SD' => ['1 SD' => '1 SD', '2 SD' => '2 SD', '3 SD' => '3 SD', '4 SD' => '4 SD', '5 SD' => '5 SD', '6 SD' => '6 SD'],
                             'SMP' => ['7 SMP' => '7 SMP', '8 SMP' => '8 SMP', '9 SMP' => '9 SMP'],
-                            'SMA' => ['10 SMA' => '10 SMA', '11 SMA' => '11 SMA', '12 SMA' => '12 SMA', 'Alumni' => 'Alumni'],
+                            'SMA' => ['10 SMA' => '10 SMA / SMK', '11 SMA' => '11 SMA / SMK', '12 SMA' => '12 SMA / SMK', 'Alumni' => 'Alumni'],
                             default => [],
                         };
                     })
@@ -159,12 +159,14 @@ class KelompokResource extends Resource
 
                 TextColumn::make('jenjang')
                     ->label('Jenjang')
+                    ->state(fn (Kelompok $record): ?string => $record->resolvedJenjang())
+                    ->formatStateUsing(fn (?string $state): string => in_array(strtoupper((string) $state), ['SMA', 'SMK', 'UTBK'], true) ? 'SMA/SMK' : (string) $state)
                     ->badge()
-                    ->color(fn (?string $state): string => match ($state) {
+                    ->color(fn (?string $state): string => match (strtoupper((string) $state)) {
                         'TK' => 'warning',
                         'SD' => 'info',
                         'SMP' => 'primary',
-                        'SMA' => 'success',
+                        'SMA', 'SMA/SMK', 'SMK', 'UTBK' => 'success',
                         default => 'gray',
                     })
                     ->sortable()
@@ -172,7 +174,7 @@ class KelompokResource extends Resource
 
                 TextColumn::make('tingkat_kelas')
                     ->label('Kelas')
-                    ->default('-')
+                    ->state(fn (Kelompok $record): string => $record->resolvedTingkatKelas() ?: '-')
                     ->searchable()
                     ->toggleable(),
 
@@ -199,8 +201,20 @@ class KelompokResource extends Resource
                         'TK' => 'TK',
                         'SD' => 'SD',
                         'SMP' => 'SMP',
-                        'SMA' => 'SMA',
-                    ]),
+                        'SMA' => 'SMA/SMK',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        $value = strtoupper(trim((string) ($data['value'] ?? '')));
+                        if ($value === '') {
+                            return $query;
+                        }
+
+                        $matchingIds = Kelompok::matchingIdsForJenjang($value);
+
+                        return empty($matchingIds)
+                            ? $query->whereRaw('1 = 0')
+                            : $query->whereIn('kelompok.id', $matchingIds);
+                    }),
             ])
             ->actions([
                 ViewAction::make()->iconButton(),

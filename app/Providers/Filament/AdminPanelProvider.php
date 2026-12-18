@@ -272,6 +272,8 @@ class AdminPanelProvider extends PanelProvider
                         /* ===== CHOICES / MULTI-SELECT BADGES (Solid Hijau #0f766e, Kontras Jelas) ===== */
                         .choices__list--multiple .choices__item,
                         .fi-fo-select .choices__list--multiple .choices__item,
+                        .fi-fo-select .fi-badge,
+                        .fi-select-input-ctn .fi-badge,
                         .fi-select-input-badge,
                         .fi-fo-tags-entry-badge {
                             background-color: #0f766e !important;
@@ -282,9 +284,16 @@ class AdminPanelProvider extends PanelProvider
                             padding: 0.25rem 0.5rem !important;
                         }
                         .choices__list--multiple .choices__item button,
-                        .choices__list--multiple .choices__item .choices__button {
+                        .choices__list--multiple .choices__item .choices__button,
+                        .fi-fo-select .fi-badge button,
+                        .fi-fo-select .fi-badge svg {
                             border-left: 1px solid rgba(255, 255, 255, 0.4) !important;
                             color: #ffffff !important;
+                        }
+                        .fi-fo-select .fi-badge button,
+                        .fi-select-input-ctn .fi-badge button {
+                            border-left: none !important;
+                            padding-left: 0.2rem !important;
                         }
 
                         /* ===== SIDEBAR / TOPBAR BRAND LOGO (Diperbesar) ===== */
@@ -368,6 +377,8 @@ class AdminPanelProvider extends PanelProvider
 
                         /* ===== SOLID & BOLD STATUS BADGES ===== */
                         .fi-badge {
+                            background-color: #0f766e !important;
+                            color: #ffffff !important;
                             font-weight: 800 !important;
                             font-size: 0.7rem !important;
                             padding: 0.2rem 0.6rem !important;
@@ -377,13 +388,13 @@ class AdminPanelProvider extends PanelProvider
                             border: none !important;
                             box-shadow: 0 1px 2px 0 rgba(0,0,0,0.15) !important;
                         }
-                        .fi-badge span, .fi-badge div { color: #ffffff !important; font-weight: 800 !important; }
-                        .fi-badge-color-success, [class*="fi-badge-color-success"] { background-color: #16a34a !important; color: #ffffff !important; }
-                        .fi-badge-color-danger,  [class*="fi-badge-color-danger"]  { background-color: #dc2626 !important; color: #ffffff !important; }
-                        .fi-badge-color-warning, [class*="fi-badge-color-warning"] { background-color: #d97706 !important; color: #ffffff !important; }
-                        .fi-badge-color-info,    [class*="fi-badge-color-info"]    { background-color: #2563eb !important; color: #ffffff !important; }
-                        .fi-badge-color-primary, [class*="fi-badge-color-primary"] { background-color: #0f766e !important; color: #ffffff !important; }
-                        .fi-badge-color-gray,    [class*="fi-badge-color-gray"]    { background-color: #475569 !important; color: #ffffff !important; }
+                        .fi-badge span, .fi-badge div, .fi-badge button, .fi-badge svg { color: #ffffff !important; font-weight: 800 !important; }
+                        .fi-badge.fi-color-success, .fi-badge-color-success, [class*="fi-badge-color-success"] { background-color: #16a34a !important; color: #ffffff !important; }
+                        .fi-badge.fi-color-danger,  .fi-badge-color-danger,  [class*="fi-badge-color-danger"]  { background-color: #dc2626 !important; color: #ffffff !important; }
+                        .fi-badge.fi-color-warning, .fi-badge-color-warning, [class*="fi-badge-color-warning"] { background-color: #d97706 !important; color: #ffffff !important; }
+                        .fi-badge.fi-color-info,    .fi-badge-color-info,    [class*="fi-badge-color-info"]    { background-color: #2563eb !important; color: #ffffff !important; }
+                        .fi-badge.fi-color-primary, .fi-badge-color-primary, [class*="fi-badge-color-primary"] { background-color: #0f766e !important; color: #ffffff !important; }
+                        .fi-badge.fi-color-gray,    .fi-badge-color-gray,    [class*="fi-badge-color-gray"]    { background-color: #475569 !important; color: #ffffff !important; }
 
                         /* ===== ACTIVE TABLE FILTER INDICATORS (Filter Aktif) ===== */
                         .fi-ta-filter-indicators .fi-badge {
@@ -566,6 +577,165 @@ class AdminPanelProvider extends PanelProvider
                                 gap: 0.5rem !important;
                             }
                         }
+
+                        /* ===== SCROLLABLE CUSTOM SELECTS (Prevent OS select popup scroll-lock) ===== */
+                        .pelita-cs-hidden-native {
+                            position: absolute !important;
+                            width: 1px !important;
+                            height: 1px !important;
+                            padding: 0 !important;
+                            margin: 0 !important;
+                            overflow: hidden !important;
+                            clip: rect(0, 0, 0, 0) !important;
+                            white-space: nowrap !important;
+                            border: 0 !important;
+                            opacity: 0 !important;
+                            pointer-events: none !important;
+                        }
+                        .pelita-cs-root {
+                            position: relative;
+                            width: 100%;
+                        }
+                        .pelita-cs-root--chip {
+                            width: auto;
+                            display: inline-flex;
+                            align-items: center;
+                        }
+                        .pelita-cs-trigger {
+                            width: 100%;
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                            gap: 0.5rem;
+                            text-align: left;
+                            cursor: pointer;
+                            user-select: none;
+                        }
+                        .pelita-cs-trigger:disabled {
+                            opacity: 0.55;
+                            cursor: not-allowed;
+                        }
+                        .pelita-cs-trigger--rp {
+                            height: 2.35rem;
+                            padding: 0.375rem 0.75rem;
+                            font-size: 0.8125rem;
+                            color: #1f2937;
+                            background: #ffffff;
+                            border: 1px solid #d1d5db;
+                            border-radius: 0.5rem;
+                            transition: border-color 0.15s, box-shadow 0.15s;
+                        }
+                        .pelita-cs-trigger--rp:focus {
+                            outline: none;
+                            border-color: #0f766e;
+                            box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+                        }
+                        .pelita-cs-trigger--chip {
+                            background: transparent;
+                            border: none;
+                            color: #ffffff;
+                            font-size: 0.75rem;
+                            font-weight: 800;
+                            padding: 0.1rem 0.25rem;
+                            border-radius: 0.25rem;
+                        }
+                        .pelita-cs-trigger--chip:focus {
+                            outline: none;
+                        }
+                        .pelita-cs-trigger--pagination {
+                            padding: 0.375rem 0.65rem;
+                            font-size: 0.875rem;
+                            line-height: 1.25rem;
+                            color: #0f172a;
+                            background: transparent;
+                            border: none;
+                            min-width: 4.25rem;
+                        }
+                        .pelita-cs-label {
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                            white-space: nowrap;
+                        }
+                        .pelita-cs-chevron {
+                            width: 0.9rem;
+                            height: 0.9rem;
+                            flex-shrink: 0;
+                            transition: transform 0.15s ease;
+                        }
+                        .pelita-cs-chevron.is-open {
+                            transform: rotate(180deg);
+                        }
+                        .pelita-cs-menu {
+                            position: absolute;
+                            left: 0;
+                            right: 0;
+                            top: calc(100% + 5px);
+                            z-index: 80;
+                            background: #ffffff;
+                            border: 1px solid #cbd5e1;
+                            border-radius: 0.65rem;
+                            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.14), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+                            max-height: 15.5rem;
+                            overflow-y: auto;
+                            padding: 0.25rem 0;
+                        }
+                        .pelita-cs-menu--chip {
+                            right: auto;
+                            min-width: 13.5rem;
+                        }
+                        .pelita-cs-menu--up {
+                            top: auto;
+                            bottom: calc(100% + 6px);
+                            min-width: 5.5rem;
+                        }
+                        .pelita-cs-menu.is-hidden {
+                            display: none;
+                        }
+                        .pelita-cs-group {
+                            padding: 0.4rem 0.75rem 0.2rem;
+                            font-size: 0.6875rem;
+                            font-weight: 800;
+                            text-transform: uppercase;
+                            letter-spacing: 0.04em;
+                            color: #0f766e;
+                            background: #f8fafc;
+                            border-top: 1px solid #e2e8f0;
+                            border-bottom: 1px solid #e2e8f0;
+                        }
+                        .pelita-cs-group:first-child {
+                            border-top: none;
+                        }
+                        .pelita-cs-option {
+                            width: 100%;
+                            text-align: left;
+                            padding: 0.45rem 0.75rem;
+                            font-size: 0.8125rem;
+                            color: #1e293b;
+                            background: transparent;
+                            border: none;
+                            cursor: pointer;
+                            display: block;
+                            transition: background-color 0.12s;
+                        }
+                        .pelita-cs-option--indented {
+                            padding-left: 1.15rem;
+                        }
+                        .pelita-cs-option:hover:not(:disabled) {
+                            background: #f1f5f9;
+                        }
+                        .pelita-cs-option.is-selected {
+                            background: #0f766e;
+                            color: #ffffff;
+                            font-weight: 700;
+                        }
+                        .pelita-cs-option:disabled {
+                            opacity: 0.45;
+                            cursor: not-allowed;
+                        }
+                        .fi-pagination .fi-input-wrp,
+                        .fi-pagination .fi-input-wrp-content-ctn {
+                            overflow: visible !important;
+                        }
                     </style>
                     <script>
                         function syncPelitaPageClasses() {
@@ -616,6 +786,152 @@ class AdminPanelProvider extends PanelProvider
                         }
                         document.addEventListener("DOMContentLoaded", hideSeenNewBadges);
                         document.addEventListener("livewire:navigated", hideSeenNewBadges);
+
+                        function closePelitaCustomSelects(exceptMenu = null) {
+                            document.querySelectorAll(".pelita-cs-menu").forEach(menu => {
+                                if (menu !== exceptMenu) {
+                                    menu.classList.add("is-hidden");
+                                    const chevron = menu.parentElement?.querySelector(".pelita-cs-chevron");
+                                    if (chevron) chevron.classList.remove("is-open");
+                                }
+                            });
+                        }
+
+                        function enhancePelitaSelect(selectEl) {
+                            if (!selectEl || selectEl.dataset.pelitaCsEnhanced === "1") {
+                                selectEl?._pelitaCsSync?.();
+                                return;
+                            }
+
+                            const isRp = selectEl.classList.contains("rp-select");
+                            const isChip = !!selectEl.closest(".po-period-chip");
+                            const isPagination = !!selectEl.closest(".fi-pagination");
+                            if (!isRp && !isChip && !isPagination) return;
+
+                            selectEl.dataset.pelitaCsEnhanced = "1";
+                            selectEl.classList.add("pelita-cs-hidden-native");
+                            selectEl.setAttribute("aria-hidden", "true");
+                            selectEl.tabIndex = -1;
+
+                            if (selectEl.parentElement) {
+                                selectEl.parentElement.style.position = "relative";
+                            }
+
+                            const root = document.createElement("div");
+                            root.setAttribute("wire:ignore", "");
+                            root.className = "pelita-cs-root" + (isChip ? " pelita-cs-root--chip" : "");
+
+                            const trigger = document.createElement("button");
+                            trigger.type = "button";
+                            trigger.className = "pelita-cs-trigger " + (isChip ? "pelita-cs-trigger--chip" : (isPagination ? "pelita-cs-trigger--pagination" : "pelita-cs-trigger--rp"));
+
+                            const label = document.createElement("span");
+                            label.className = "pelita-cs-label";
+
+                            const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                            chevron.setAttribute("viewBox", "0 0 24 24");
+                            chevron.setAttribute("fill", "none");
+                            chevron.setAttribute("stroke", "currentColor");
+                            chevron.setAttribute("stroke-width", "2.5");
+                            chevron.setAttribute("class", "pelita-cs-chevron");
+                            chevron.innerHTML = "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19 9l-7 7-7-7\" />";
+
+                            trigger.appendChild(label);
+                            trigger.appendChild(chevron);
+
+                            const menu = document.createElement("div");
+                            menu.className = "pelita-cs-menu is-hidden" + (isChip ? " pelita-cs-menu--chip" : "") + (isPagination ? " pelita-cs-menu--up" : "");
+                            menu.setAttribute("role", "listbox");
+
+                            root.appendChild(trigger);
+                            root.appendChild(menu);
+                            selectEl.insertAdjacentElement("afterend", root);
+
+                            function syncUI() {
+                                trigger.disabled = selectEl.disabled;
+                                const activeOption = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+                                label.textContent = activeOption ? activeOption.textContent.trim() : "";
+
+                                function appendOpt(opt, indented) {
+                                    const btn = document.createElement("button");
+                                    btn.type = "button";
+                                    btn.setAttribute("role", "option");
+                                    btn.disabled = opt.disabled;
+                                    const isSelected = opt.value === selectEl.value;
+                                    btn.className = "pelita-cs-option" + (indented ? " pelita-cs-option--indented" : "") + (isSelected ? " is-selected" : "");
+                                    btn.textContent = opt.textContent.trim();
+                                    btn.addEventListener("click", function(ev) {
+                                        ev.stopPropagation();
+                                        if (opt.disabled) return;
+                                        selectEl.value = opt.value;
+                                        closePelitaCustomSelects();
+                                        syncUI();
+                                        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+                                    });
+                                    menu.appendChild(btn);
+                                }
+
+                                menu.innerHTML = "";
+                                Array.from(selectEl.children).forEach(child => {
+                                    if (child.tagName === "OPTGROUP") {
+                                        const header = document.createElement("div");
+                                        header.className = "pelita-cs-group";
+                                        header.textContent = child.label;
+                                        menu.appendChild(header);
+                                        Array.from(child.children).forEach(opt => {
+                                            if (opt.tagName === "OPTION") appendOpt(opt, true);
+                                        });
+                                    } else if (child.tagName === "OPTION") {
+                                        appendOpt(child, false);
+                                    }
+                                });
+                            }
+
+                            trigger.addEventListener("click", function(ev) {
+                                ev.stopPropagation();
+                                if (selectEl.disabled) return;
+                                const willOpen = menu.classList.contains("is-hidden");
+                                closePelitaCustomSelects(willOpen ? menu : null);
+                                menu.classList.toggle("is-hidden", !willOpen);
+                                chevron.classList.toggle("is-open", willOpen);
+                            });
+
+                            selectEl.addEventListener("change", syncUI);
+                            const observer = new MutationObserver(() => syncUI());
+                            observer.observe(selectEl, {
+                                childList: true,
+                                subtree: true,
+                                attributes: true,
+                                attributeFilter: ["disabled", "selected"]
+                            });
+
+                            selectEl._pelitaCsSync = syncUI;
+                            syncUI();
+                        }
+
+                        function pelitaEnhanceNativeSelects() {
+                            document.querySelectorAll("select.rp-select, .po-period-chip select, .fi-pagination select").forEach(enhancePelitaSelect);
+                        }
+
+                        document.addEventListener("DOMContentLoaded", pelitaEnhanceNativeSelects);
+                        document.addEventListener("livewire:navigated", pelitaEnhanceNativeSelects);
+                        document.addEventListener("livewire:init", function() {
+                            if (window.Livewire && typeof window.Livewire.hook === "function") {
+                                window.Livewire.hook("morph.updated", () => {
+                                    requestAnimationFrame(pelitaEnhanceNativeSelects);
+                                });
+                            }
+                        });
+                        document.addEventListener("click", function(ev) {
+                            if (!ev.target.closest(".pelita-cs-root")) {
+                                closePelitaCustomSelects();
+                            }
+                        });
+                        document.addEventListener("keydown", function(ev) {
+                            if (ev.key === "Escape") {
+                                closePelitaCustomSelects();
+                            }
+                        });
                     </script>
                 ')
             )
