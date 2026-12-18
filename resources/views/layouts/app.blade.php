@@ -199,7 +199,7 @@
             </a>
 
             <!-- Item 3: Jadwal Hari Ini -->
-            <a href="{{ route('jadwal.hari-ini') }}" data-dismiss-new-badge="nav_jadwal_hari_ini" aria-label="Jadwal Hari Ini" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 2 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
+            <a href="{{ route('jadwal.hari-ini') }}" aria-label="Jadwal Hari Ini" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 2 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
                 <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 @if($navActive === 2)
                     <span class="text-xs font-headline font-extrabold whitespace-nowrap">Jadwal</span>
@@ -731,12 +731,12 @@
                         setTimeout(() => { preloader.style.display = 'none'; }, 450);
                     }
                 }
-                if (document.readyState === 'complete') {
-                    hidePreloader();
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', hidePreloader);
                 } else {
-                    window.addEventListener('load', hidePreloader);
+                    hidePreloader();
                 }
-                setTimeout(hidePreloader, 1000); // safety fallback
+                setTimeout(hidePreloader, 350); // fast non-blocking fallback
 
                 const navbarCta = document.getElementById('navbar-cta');
                 const heroCta   = document.getElementById('hero-cta');
@@ -760,37 +760,7 @@
 
                 observer.observe(heroCta);
             })();
-
-            // Global NEW badge auto-dismiss via localStorage
-            (function() {
-                function hideSeenBadges() {
-                    try {
-                        const seen = JSON.parse(localStorage.getItem('pelita_seen_badges') || '[]');
-                        seen.forEach((key) => {
-                            document.querySelectorAll('[data-new-badge="' + key + '"]').forEach((el) => {
-                                el.style.display = 'none';
-                            });
-                        });
-                    } catch (e) {}
-                }
-                document.addEventListener('DOMContentLoaded', hideSeenBadges);
-                document.addEventListener('click', function(e) {
-                    const target = e.target.closest('[data-new-badge], [data-dismiss-new-badge]');
-                    if (!target) return;
-                    const key = target.getAttribute('data-dismiss-new-badge') || target.getAttribute('data-new-badge');
-                    if (!key) return;
-                    try {
-                        const seen = JSON.parse(localStorage.getItem('pelita_seen_badges') || '[]');
-                        if (!seen.includes(key)) {
-                            seen.push(key);
-                            localStorage.setItem('pelita_seen_badges', JSON.stringify(seen));
-                        }
-                    } catch (err) {}
-                    document.querySelectorAll('[data-new-badge="' + key + '"]').forEach((el) => {
-                        el.style.display = 'none';
-                    });
-                });
-            })();
         </script>
+        @stack('scripts')
     </body>
 </html>

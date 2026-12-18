@@ -378,6 +378,8 @@ document.addEventListener('alpine:init', () => {
         pollTimer: null,
         isFetching: false,
         visibilityHandler: null,
+        audioCtx: null,
+        audioUnlockHandler: null,
 
         get visibleItems() {
             return this.rawItems.filter(item => !this.deletedIds.has(String(item.id)));
@@ -406,6 +408,15 @@ document.addEventListener('alpine:init', () => {
             };
             document.addEventListener('visibilitychange', this.visibilityHandler);
 
+            this.audioUnlockHandler = () => {
+                this.ensureAudioContext();
+                if (this.audioCtx && this.audioCtx.state === 'suspended') {
+                    this.audioCtx.resume().catch(() => {});
+                }
+            };
+            document.addEventListener('pointerdown', this.audioUnlockHandler, { once: true, passive: true });
+            document.addEventListener('keydown', this.audioUnlockHandler, { once: true, passive: true });
+
             this.fetchFeed(true).finally(() => this.scheduleNextPoll());
         },
 
@@ -418,6 +429,48 @@ document.addEventListener('alpine:init', () => {
                 document.removeEventListener('visibilitychange', this.visibilityHandler);
                 this.visibilityHandler = null;
             }
+            if (this.audioUnlockHandler) {
+                document.removeEventListener('pointerdown', this.audioUnlockHandler);
+                document.removeEventListener('keydown', this.audioUnlockHandler);
+                this.audioUnlockHandler = null;
+            }
+        },
+
+        ensureAudioContext() {
+            if (!this.audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.audioCtx = new AudioCtx();
+                }
+            }
+            return this.audioCtx;
+        },
+
+        playNotificationSound() {
+            try {
+                const ctx = this.ensureAudioContext();
+                if (!ctx || ctx.state !== 'running') return;
+
+                const now = ctx.currentTime;
+                const notes = [
+                    { freq: 880, start: 0, dur: 0.11 },
+                    { freq: 1174.66, start: 0.11, dur: 0.18 },
+                ];
+
+                notes.forEach(({ freq, start, dur }) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + start);
+                    gain.gain.setValueAtTime(0.0001, now + start);
+                    gain.gain.exponentialRampToValueAtTime(0.07, now + start + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + start);
+                    osc.stop(now + start + dur + 0.02);
+                });
+            } catch (e) {}
         },
 
         scheduleNextPoll() {
@@ -452,13 +505,18 @@ document.addEventListener('alpine:init', () => {
                 const newItems = data.items || [];
 
                 if (!isFirstLoad) {
+                    let hasNewItem = false;
                     newItems.forEach(item => {
                         const idStr = String(item.id);
                         const alreadyExists = this.rawItems.some(i => String(i.id) === idStr);
                         if (!alreadyExists && !this.deletedIds.has(idStr)) {
                             this.showToast(item);
+                            hasNewItem = true;
                         }
                     });
+                    if (hasNewItem) {
+                        this.playNotificationSound();
+                    }
                 }
 
                 this.rawItems = newItems;

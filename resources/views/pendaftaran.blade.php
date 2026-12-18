@@ -497,7 +497,9 @@
                 </div>
 
                 <!-- SUBMIT ACTION AREA -->
-                <div class="pt-6 border-t-2 border-black">
+                <div class="pt-6 border-t-2 border-black space-y-4">
+                    <x-turnstile class="flex justify-end" />
+
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         
                         <!-- BACK BUTTON -->
@@ -563,13 +565,13 @@
         ];
 
         const utbkMapelList = [
-            'PU (Penalaran Umum)',
-            'PPU (Pengetahuan & Pemahaman Umum)',
-            'PBM (Pemahaman Bacaan & Menulis)',
-            'PK (Pengetahuan Kuantitatif)',
-            'Literasi B. Indonesia',
-            'Literasi B. Inggris',
-            'Penalaran Matematika (PM)'
+            'Penalaran Umum',
+            'Pengetahuan dan Pemahaman Umum',
+            'Kemampuan Memahami Bacaan dan Menulis',
+            'Pengetahuan Kuantitatif',
+            'Literasi Bahasa Indonesia',
+            'Literasi Bahasa Inggris',
+            'Penalaran Matematika'
         ];
 
         const regulerSmaHarga = { 1: 130000, 2: 220000, 3: 290000, 4: 350000, 5: 400000, 6: 450000 };

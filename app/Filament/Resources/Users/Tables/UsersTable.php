@@ -25,26 +25,25 @@ class UsersTable
     {
         return $table
             ->defaultPaginationPageOption(10)
+            ->striped()
             ->columns([
                 TextColumn::make('name')
-                    ->searchable()
-                    ->toggleable(),
-                TextColumn::make('email')
-                    ->label('Email address')
-                    ->searchable()
+                    ->label('Nama & Email')
+                    ->description(fn (User $record): string => $record->email)
+                    ->searchable(['name', 'email'])
+                    ->weight('bold')
+                    ->wrap()
                     ->toggleable(),
                 TextColumn::make('role')
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'ADMIN' ? 'primary' : 'info')
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('pengajuan_password')
-                    ->label('Pengajuan Ubah Password')
+                    ->label('Reset Password')
                     ->badge()
                     ->state(function (User $record): string {
-                        $latest = PasswordResetRequest::query()
-                            ->where('user_id', $record->id)
-                            ->whereIn('status', ['PENDING', 'APPROVED'])
-                            ->latest('id')
-                            ->first();
+                        $latest = $record->latestPasswordResetRequest;
                         if (! $latest) {
                             return '-';
                         }
@@ -61,8 +60,10 @@ class UsersTable
                     })
                     ->toggleable(),
                 TextColumn::make('tanggal_daftar')
-                    ->dateTime()
+                    ->label('Terdaftar')
+                    ->date('d M Y')
                     ->sortable()
+                    ->visibleFrom('lg')
                     ->toggleable(),
                 TextColumn::make('created_at')
                     ->dateTime()

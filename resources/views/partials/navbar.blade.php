@@ -18,10 +18,7 @@
         <div class="hidden lg:flex lg:items-center lg:gap-6 font-subtitle text-sm">
             <a href="{{ route('home') }}" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Beranda</a>
             <a href="{{ route('home') }}#program" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Program</a>
-            <a href="{{ route('jadwal.hari-ini') }}" data-dismiss-new-badge="nav_jadwal_hari_ini" class="relative px-3 py-2 text-void hover:text-primary font-bold transition-colors">
-                Jadwal Hari Ini
-                <span data-new-badge="nav_jadwal_hari_ini" class="pelita-new-badge absolute -top-1.5 -right-2 bg-[#009688] text-[#FFE500] text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full border border-black leading-none shadow-sm">NEW</span>
-            </a>
+            <a href="{{ route('jadwal.hari-ini') }}" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Jadwal Hari Ini</a>
             <a href="{{ route('pendaftaran') }}" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Pendaftaran</a>
             <a href="{{ route('home') }}#kontak" class="px-3 py-2 text-void hover:text-primary font-bold transition-colors">Kontak</a>
 
@@ -73,7 +70,7 @@
         <span class="text-xs font-bold text-highlight uppercase tracking-wider block mb-1">Navigasi Pelita Ilmu</span>
         <a href="{{ route('home') }}" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Beranda</a>
         <a href="{{ route('home') }}#program" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Program</a>
-        <a href="{{ route('jadwal.hari-ini') }}" data-dismiss-new-badge="nav_jadwal_hari_ini" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Jadwal Hari Ini</a>
+        <a href="{{ route('jadwal.hari-ini') }}" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Jadwal Hari Ini</a>
         <a href="{{ route('pendaftaran') }}" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-highlight">Pendaftaran</a>
         <a href="{{ route('home') }}#kontak" onclick="toggleMobileMenu()" class="text-base font-headline font-extrabold text-white hover:text-highlight transition-colors">Kontak</a>
         <button type="button" onclick="toggleMobileMenu()" class="mt-2 py-2.5 px-4 bg-highlight text-void font-headline font-black rounded-xl text-xs uppercase tracking-wider shadow-sm hover:bg-yellow-400 transition-all">

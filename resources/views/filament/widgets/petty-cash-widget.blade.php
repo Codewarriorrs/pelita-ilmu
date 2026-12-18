@@ -1,16 +1,12 @@
 @php
-    $latest = \App\Models\PettyCash::query()->with('updater')->latest('id')->first();
-    $currentSaldo = $latest ? (int) $latest->saldo : 0;
-    $currentNote = $latest?->catatan;
-    $updatedAt = $latest?->updated_at?->timezone('Asia/Jakarta')->format('d M Y H:i');
-    $updaterName = $latest?->updater?->name;
+    $currentSaldo = $latestPettyCash ? (int) $latestPettyCash->saldo : 0;
+    $currentNote = $latestPettyCash?->catatan;
+    $updatedAt = $latestPettyCash?->updated_at?->timezone('Asia/Jakarta')->format('d M Y H:i');
+    $updaterName = $latestPettyCash?->updater?->name;
 @endphp
 
 <x-filament-widgets::widget>
     <div style="position: relative; border-radius: 0.75rem; border: 1px solid rgba(15, 23, 42, 0.08); background-color: #ffffff; padding: 1.5rem; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); font-family: inherit;">
-        <span data-new-badge="widget_petty_cash"
-              class="new-feature-badge"
-              style="position: absolute; top: -9px; right: 14px;">NEW</span>
 
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
             <div style="min-width: 0; flex: 1 1 260px; display: flex; flex-direction: column; gap: 0.5rem;">
@@ -39,7 +35,6 @@
             <div style="flex-shrink: 0;">
                 <button type="button"
                         wire:click="openEditModal"
-                        data-dismiss-new-badge="widget_petty_cash"
                         style="display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 0.5rem; background-color: #00887a; padding: 0.5rem 0.875rem; font-size: 0.8125rem; font-weight: 600; color: #ffffff; border: none; cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);">
                     <x-heroicon-m-pencil-square style="width: 16px; height: 16px; min-width: 16px; max-width: 16px; flex-shrink: 0;" />
                     <span>Sesuaikan Saldo Dompet</span>

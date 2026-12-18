@@ -123,33 +123,28 @@ class DetailPresensiResource extends Resource
                 ->with(['jadwal.kelompok.mapel', 'jadwal.kelompok.tentor', 'siswa'])
             )
             ->defaultSort('jadwal_kelompok.tanggal_sesi', 'desc')
+            ->striped()
             ->columns([
                 TextColumn::make('jadwal.tanggal_sesi')
                     ->label('Tanggal')
                     ->date('d M Y')
+                    ->description(fn ($record): ?string => $record->jadwal?->tanggal_sesi ? \Carbon\Carbon::parse($record->jadwal->tanggal_sesi)->locale('id')->isoFormat('dddd') : null)
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('jadwal_kelompok.tanggal_sesi', $direction))
                     ->weight('semibold'),
-
-                TextColumn::make('hari_sesi')
-                    ->label('Hari')
-                    ->state(fn ($record) => $record->jadwal?->tanggal_sesi ? \Carbon\Carbon::parse($record->jadwal->tanggal_sesi)->locale('id')->isoFormat('dddd') : '-')
-                    ->color('gray'),
 
                 TextColumn::make('siswa.nama_lengkap')
                     ->label('Nama Siswa')
                     ->searchable()
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('siswa.nama_lengkap', $direction))
+                    ->wrap()
                     ->weight('bold'),
 
                 TextColumn::make('jadwal.kelompok.nama_kelompok')
-                    ->label('Kelompok Belajar')
+                    ->label('Kelompok & Mapel')
+                    ->description(fn ($record): ?string => $record->jadwal?->kelompok?->mapel?->nama_mapel)
                     ->searchable()
+                    ->wrap()
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('kelompok.nama_kelompok', $direction)),
-
-                TextColumn::make('jadwal.kelompok.mapel.nama_mapel')
-                    ->label('Mata Pelajaran')
-                    ->badge()
-                    ->color('primary'),
 
                 TextColumn::make('status_kehadiran')
                     ->label('Kehadiran')
@@ -163,9 +158,11 @@ class DetailPresensiResource extends Resource
                     }),
 
                 TextColumn::make('jadwal.kelompok.tentor.name')
-                    ->label('Tentor Pengajar')
+                    ->label('Tentor')
                     ->color('gray')
-                    ->toggleable(isToggledHiddenByDefault: false),
+                    ->placeholder('-')
+                    ->visibleFrom('lg')
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('bulan')

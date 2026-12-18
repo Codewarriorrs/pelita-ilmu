@@ -26,6 +26,13 @@ class PettyCashWidget extends Widget
         return auth()->user()?->isAdmin() ?? false;
     }
 
+    protected function getViewData(): array
+    {
+        return [
+            'latestPettyCash' => PettyCash::query()->with('updater')->latest('id')->first(),
+        ];
+    }
+
     public function mount(): void
     {
         $latest = PettyCash::query()->with('updater')->latest('id')->first();

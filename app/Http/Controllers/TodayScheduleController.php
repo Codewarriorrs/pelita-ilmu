@@ -16,7 +16,6 @@ class TodayScheduleController extends Controller
         $sessions = JadwalKelompok::query()
             ->with(['kelompok.mapel', 'kelompok.tentor', 'tentor'])
             ->whereDate('tanggal_sesi', $today)
-            ->orderByRaw('COALESCE(jam_mulai, \'00:00:00\') asc')
             ->get()
             ->sortBy(fn (JadwalKelompok $s) => $s->effective_jam_mulai ?? '99:99:99')
             ->values();

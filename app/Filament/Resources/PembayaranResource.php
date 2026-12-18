@@ -371,10 +371,20 @@ class PembayaranResource extends Resource
             })
             ->defaultPaginationPageOption(10)
             ->paginationPageOptions([10, 25, 50])
+            ->striped()
             ->columns([
                 TextColumn::make('nama_lengkap')
-                    ->label('Nama Siswa')
+                    ->label('Siswa & Tempo')
                     ->state(fn ($record) => $record instanceof Siswa ? $record->nama_lengkap : ($record->siswa?->nama_lengkap ?? '-'))
+                    ->description(function ($record): ?string {
+                        $tempo = $record instanceof Siswa ? $record->tipe_jatuh_tempo : ($record->siswa?->tipe_jatuh_tempo ?? null);
+
+                        return match ($tempo) {
+                            'AWAL BULAN' => 'Tempo Awal Bulan',
+                            'AKHIR BULAN' => 'Tempo Akhir Bulan',
+                            default => null,
+                        };
+                    })
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         if ($query->getModel() instanceof Siswa) {
                             return $query->where('nama_lengkap', 'ILIKE', "%{$search}%");
@@ -392,28 +402,11 @@ class PembayaranResource extends Resource
                             ->select('pembayaran.*');
                     })
                     ->weight('bold')
-                    ->toggleable(),
-
-                TextColumn::make('periode_spp')
-                    ->label('Periode SPP')
-                    ->state(function ($record, mixed $livewire): string {
-                        if ($record instanceof Siswa) {
-                            $payment = self::resolveRowPayment($record);
-                            $period = self::resolveActivePeriod($livewire);
-                            $bulan = $payment?->untuk_bulan ?? $period['bulan'];
-                            $tahun = $payment?->untuk_tahun ?? $period['tahun'];
-
-                            return self::formatPeriodeLabel((int) $bulan, (int) $tahun);
-                        }
-
-                        return self::formatPeriodeLabel((int) $record->untuk_bulan, (int) $record->untuk_tahun);
-                    })
-                    ->badge()
-                    ->color('primary')
+                    ->wrap()
                     ->toggleable(),
 
                 TextColumn::make('biaya_dibayar')
-                    ->label('Jumlah SPP')
+                    ->label('Tagihan & Periode')
                     ->state(function ($record): string {
                         if ($record instanceof Siswa) {
                             $payment = self::resolveRowPayment($record);
@@ -425,15 +418,22 @@ class PembayaranResource extends Resource
 
                         return 'Rp ' . number_format((float) $record->biaya_dibayar, 0, ',', '.');
                     })
-                    ->description(function ($record): ?string {
+                    ->description(function ($record, mixed $livewire): string {
                         if ($record instanceof Siswa) {
                             $payment = self::resolveRowPayment($record);
+                            $period = self::resolveActivePeriod($livewire);
+                            $bulan = $payment?->untuk_bulan ?? $period['bulan'];
+                            $tahun = $payment?->untuk_tahun ?? $period['tahun'];
+                            $periodeText = self::formatPeriodeLabel((int) $bulan, (int) $tahun);
+
                             if ((! $payment || $payment->status_bayar !== 'LUNAS') && (float) $record->biaya_bulanan > 0) {
-                                return 'Rp ' . number_format((float) $record->biaya_bulanan, 0, ',', '.');
+                                return $periodeText . ' • Rp ' . number_format((float) $record->biaya_bulanan, 0, ',', '.');
                             }
+
+                            return $periodeText;
                         }
 
-                        return null;
+                        return self::formatPeriodeLabel((int) $record->untuk_bulan, (int) $record->untuk_tahun);
                     })
                     ->sortable(query: function (Builder $query, string $direction): Builder {
                         if ($query->getModel() instanceof Siswa) {
@@ -445,47 +445,8 @@ class PembayaranResource extends Resource
                     ->weight('semibold')
                     ->toggleable(),
 
-                TextColumn::make('tipe_jatuh_tempo')
-                    ->label('Jatuh Tempo')
-                    ->state(fn ($record) => $record instanceof Siswa ? $record->tipe_jatuh_tempo : ($record->siswa?->tipe_jatuh_tempo ?? '-'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        'AWAL BULAN' => 'Jatuh Tempo Awal Bulan',
-                        'AKHIR BULAN' => 'Jatuh Tempo Akhir Bulan',
-                        default => '-',
-                    })
-                    ->color(fn (?string $state): string => match ($state) {
-                        'AWAL BULAN' => 'warning',
-                        'AKHIR BULAN' => 'info',
-                        default => 'gray',
-                    })
-                    ->toggleable(),
-
-                TextColumn::make('metode_bayar')
-                    ->label('Metode Bayar')
-                    ->state(function ($record): string {
-                        if ($record instanceof Siswa) {
-                            $payment = self::resolveRowPayment($record);
-
-                            return ($payment && $payment->status_bayar === 'LUNAS') ? $payment->metode_bayar : '-';
-                        }
-
-                        return $record->metode_bayar ?? '-';
-                    })
-                    ->badge()
-                    ->color(function ($record): string {
-                        if ($record instanceof Siswa) {
-                            $payment = self::resolveRowPayment($record);
-
-                            return ($payment && $payment->status_bayar === 'LUNAS') ? 'info' : 'gray';
-                        }
-
-                        return 'info';
-                    })
-                    ->toggleable(),
-
                 TextColumn::make('status_bayar')
-                    ->label('Status')
+                    ->label('Status & Metode')
                     ->state(function ($record): string {
                         if ($record instanceof Siswa) {
                             $payment = self::resolveRowPayment($record);
@@ -506,34 +467,23 @@ class PembayaranResource extends Resource
                         'BELUM' => 'BELUM LUNAS',
                         default => $state,
                     })
-                    ->toggleable(),
-
-                TextColumn::make('tanggal_bayar')
-                    ->label('Tgl Bayar')
-                    ->state(function ($record): string {
-                        if ($record instanceof Siswa) {
-                            $payment = self::resolveRowPayment($record);
-
-                            return ($payment && $payment->status_bayar === 'LUNAS' && $payment->tanggal_bayar)
-                                ? Carbon::parse($payment->tanggal_bayar)->locale('id')->translatedFormat('d M Y')
-                                : '-';
+                    ->description(function ($record): ?string {
+                        $payment = $record instanceof Siswa ? self::resolveRowPayment($record) : $record;
+                        if (! $payment || $payment->status_bayar !== 'LUNAS') {
+                            return 'Menunggu pembayaran';
                         }
 
-                        return $record->tanggal_bayar
-                            ? Carbon::parse($record->tanggal_bayar)->locale('id')->translatedFormat('d M Y')
-                            : '-';
-                    })
-                    ->sortable(query: function (Builder $query, string $direction): Builder {
-                        if ($query->getModel() instanceof Siswa) {
-                            return $query;
-                        }
+                        $parts = array_filter([
+                            $payment->metode_bayar ?: null,
+                            $payment->tanggal_bayar ? Carbon::parse($payment->tanggal_bayar)->locale('id')->translatedFormat('d M Y') : null,
+                        ]);
 
-                        return $query->orderBy('tanggal_bayar', $direction);
+                        return ! empty($parts) ? implode(' • ', $parts) : null;
                     })
                     ->toggleable(),
 
                 TextColumn::make('keterangan')
-                    ->label('Keterangan')
+                    ->label('Catatan')
                     ->state(function ($record): ?string {
                         if ($record instanceof Siswa) {
                             $payment = self::resolveRowPayment($record);
@@ -543,7 +493,7 @@ class PembayaranResource extends Resource
 
                         return $record->keterangan ?: ($record->siswa?->keterangan ?: null);
                     })
-                    ->limit(25)
+                    ->limit(24)
                     ->tooltip(function ($record): ?string {
                         if ($record instanceof Siswa) {
                             $payment = self::resolveRowPayment($record);
@@ -553,6 +503,7 @@ class PembayaranResource extends Resource
 
                         return $record->keterangan ?: ($record->siswa?->keterangan ?: null);
                     })
+                    ->visibleFrom('lg')
                     ->toggleable(isToggledHiddenByDefault: false)
                     ->placeholder('-'),
 

@@ -231,43 +231,37 @@ class JadwalKelompokResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['kelompok', 'tentor', 'creator', 'updater']))
             ->defaultSort('tanggal_sesi', 'desc')
             ->defaultPaginationPageOption(10)
+            ->striped()
             ->emptyStateHeading('Belum Ada Sesi Pertemuan')
             ->emptyStateDescription('Buat jadwal pertemuan baru untuk memulai pencatatan absensi.')
             ->columns([
                 TextColumn::make('tanggal_sesi')
-                    ->label('Tanggal')
+                    ->label('Tanggal & Jam')
                     ->date('d M Y')
+                    ->description(function (JadwalKelompok $record): string {
+                        $mulai = $record->jam_mulai ? substr((string) $record->jam_mulai, 0, 5) : ($record->kelompok?->jam_mulai ? substr((string) $record->kelompok->jam_mulai, 0, 5) : '-');
+                        $selesai = $record->jam_selesai ? substr((string) $record->jam_selesai, 0, 5) : ($record->kelompok?->jam_selesai ? substr((string) $record->kelompok->jam_selesai, 0, 5) : '-');
+
+                        return ($mulai !== '-' && $selesai !== '-') ? "{$mulai} - {$selesai} WIB" : ($record->kelompok?->jadwal_hari ?? '15:30 - 17:00 WIB');
+                    })
                     ->sortable()
                     ->toggleable(),
 
                 TextColumn::make('kelompok.nama_kelompok')
-                    ->label('Kelompok Belajar')
+                    ->label('Kelompok & Materi')
+                    ->description(fn (JadwalKelompok $record): ?string => filled($record->materi_pembahasan) ? str($record->materi_pembahasan)->limit(32)->toString() : 'Materi belum diisi')
                     ->searchable()
                     ->sortable()
+                    ->wrap()
+                    ->weight('bold')
                     ->toggleable(),
 
                 TextColumn::make('tentor.name')
-                    ->label('Tentor')
-                    ->placeholder('-')
+                    ->label('Tentor & Ruang')
+                    ->placeholder('Belum ditentukan')
+                    ->description(fn (JadwalKelompok $record): ?string => $record->ruang_kelas ? "Ruangan: {$record->ruang_kelas}" : null)
                     ->searchable()
-                    ->toggleable(),
-
-                TextColumn::make('ruang_kelas')
-                    ->label('Ruangan')
-                    ->badge()
-                    ->color('info')
-                    ->placeholder('-')
-                    ->toggleable(),
-
-                TextColumn::make('jam_sesi')
-                    ->label('Waktu / Jam')
-                    ->state(function (JadwalKelompok $record): string {
-                        $mulai = $record->jam_mulai ? substr((string) $record->jam_mulai, 0, 5) : ($record->kelompok?->jam_mulai ? substr((string) $record->kelompok->jam_mulai, 0, 5) : '-');
-                        $selesai = $record->jam_selesai ? substr((string) $record->jam_selesai, 0, 5) : ($record->kelompok?->jam_selesai ? substr((string) $record->kelompok->jam_selesai, 0, 5) : '-');
-                        return ($mulai !== '-' && $selesai !== '-') ? "{$mulai} - {$selesai}" : ($record->kelompok?->jadwal_hari ?? '15:30 - 17:00 WIB');
-                    })
-                    ->icon('heroicon-m-clock')
-                    ->color('gray')
+                    ->wrap()
                     ->toggleable(),
 
                 TextColumn::make('status_sesi')
@@ -281,17 +275,11 @@ class JadwalKelompokResource extends Resource
                     })
                     ->toggleable(),
 
-                TextColumn::make('materi_pembahasan')
-                    ->label('Materi')
-                    ->limit(25)
-                    ->placeholder('Belum diisi')
-                    ->toggleable(),
-
                 TextColumn::make('creator.name')
                     ->label('Dibuat Oleh')
                     ->placeholder('-')
                     ->description(fn (JadwalKelompok $record): ?string => $record->updater && $record->updated_by !== $record->created_by ? "Diubah: {$record->updater->name}" : null)
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 \Filament\Tables\Filters\SelectFilter::make('kelompok_id')

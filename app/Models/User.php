@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -82,6 +83,13 @@ class User extends Authenticatable implements FilamentUser
 
         return strcasecmp((string) ($this->role ?? ''), 'ADMIN') === 0
             || $this->hasRole('ADMIN');
+    }
+
+    public function latestPasswordResetRequest(): HasOne
+    {
+        return $this->hasOne(PasswordResetRequest::class)
+            ->whereIn('status', ['PENDING', 'APPROVED'])
+            ->latestOfMany('id');
     }
 
     /**

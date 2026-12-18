@@ -31,7 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('behindpelita')
-            ->login()
+            ->login(\App\Filament\Pages\Auth\Login::class)
             ->brandName('Pelita Ilmu Bimbel')
             ->brandLogo(asset('images/logo-bimbel.png'))
             ->brandLogoHeight('6rem')
@@ -46,11 +46,8 @@ class AdminPanelProvider extends PanelProvider
                 fn () => new \Illuminate\Support\HtmlString('
                     <div class="mt-4 text-center">
                         <a href="' . route('password.request-change') . '"
-                           data-dismiss-new-badge="login_request_pw"
                            class="login-request-pw-link">
                             <span>Lupa / Ajukan Ubah Password ke Admin?</span>
-                            <span data-new-badge="login_request_pw"
-                                  class="new-feature-badge">NEW</span>
                         </a>
                     </div>
                 '),
@@ -94,24 +91,6 @@ class AdminPanelProvider extends PanelProvider
                         .login-request-pw-link:hover span:first-child {
                             color: #134e4a;
                             text-decoration: underline;
-                        }
-                        .new-feature-badge {
-                            display: inline-flex;
-                            align-items: center;
-                            justify-content: center;
-                            background-color: #009688;
-                            color: #FFE500;
-                            font-size: 9px;
-                            font-weight: 800;
-                            line-height: 1;
-                            letter-spacing: 0.06em;
-                            text-transform: uppercase;
-                            padding: 4px 8px;
-                            border-radius: 9999px;
-                            border: 1.5px solid #000000;
-                            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-                            text-decoration: none !important;
-                            flex-shrink: 0;
                         }
                         /* ===== LOGIN PAGE BRAND LOGO (6rem) ===== */
                         .fi-simple-layout .fi-logo,
@@ -489,12 +468,20 @@ class AdminPanelProvider extends PanelProvider
                             border-left: 3px solid #009688 !important;
                         }
 
-                        /* ===== WIDGET TABLE: Card style ===== */
+                        /* ===== WIDGET TABLE: Card style & Anti Horizontal Bloat ===== */
                         .fi-ta-wrp {
                             border-radius: 1rem !important;
                             overflow: hidden !important;
                             border: 1.5px solid rgba(25,56,54,0.08) !important;
                             box-shadow: 0 2px 12px -2px rgba(0,0,0,0.07) !important;
+                        }
+                        .fi-ta-table th,
+                        .fi-ta-table td {
+                            white-space: normal !important;
+                            word-break: break-word;
+                        }
+                        .fi-ta-cell > div {
+                            min-width: 0;
                         }
 
                         /* ===== MOBILE ACCORDION FAQ CARDS FOR TABLES ===== */
@@ -781,20 +768,6 @@ class AdminPanelProvider extends PanelProvider
                             }
                         });
                         document.addEventListener("click", function(e) {
-                            const dismissEl = e.target.closest("[data-dismiss-new-badge], [data-new-badge]");
-                            if (dismissEl) {
-                                const key = dismissEl.getAttribute("data-dismiss-new-badge") || dismissEl.getAttribute("data-new-badge");
-                                if (key) {
-                                    try {
-                                        const seen = JSON.parse(localStorage.getItem("pelita_seen_badges") || "[]");
-                                        if (!seen.includes(key)) {
-                                            seen.push(key);
-                                            localStorage.setItem("pelita_seen_badges", JSON.stringify(seen));
-                                        }
-                                    } catch (err) {}
-                                    document.querySelectorAll("[data-new-badge=\"" + key + "\"]").forEach(el => el.style.display = "none");
-                                }
-                            }
                             if (window.innerWidth > 768) return;
                             const row = e.target.closest(".page-siswa .fi-ta-table > tbody > tr");
                             if (!row) return;
@@ -803,17 +776,6 @@ class AdminPanelProvider extends PanelProvider
                             }
                             row.classList.toggle("is-expanded");
                         });
-                        function hideSeenNewBadges() {
-                            try {
-                                const seen = JSON.parse(localStorage.getItem("pelita_seen_badges") || "[]");
-                                seen.forEach(key => {
-                                    document.querySelectorAll("[data-new-badge=\"" + key + "\"]").forEach(el => el.style.display = "none");
-                                });
-                            } catch (err) {}
-                        }
-                        document.addEventListener("DOMContentLoaded", hideSeenNewBadges);
-                        document.addEventListener("livewire:navigated", hideSeenNewBadges);
-
                         function closePelitaCustomSelects(exceptMenu = null) {
                             document.querySelectorAll(".pelita-cs-menu").forEach(menu => {
                                 if (menu !== exceptMenu) {

@@ -144,21 +144,20 @@ class KelompokResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn($query) => $query->with(['mapel']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['mapel', 'tentor']))
             ->defaultPaginationPageOption(10)
+            ->striped()
             ->columns([
                 TextColumn::make('nama_kelompok')
-                    ->label('Kelompok')
+                    ->label('Kelompok & Mapel')
+                    ->description(fn ($record): ?string => $record->mapel?->nama_mapel)
                     ->searchable(isIndividual: false)
-                    ->sortable(),
-
-                TextColumn::make('mapel.nama_mapel')
-                    ->label('Mata Pelajaran')
                     ->sortable()
-                    ->toggleable(),
+                    ->wrap()
+                    ->weight('bold'),
 
                 TextColumn::make('jenjang')
-                    ->label('Jenjang')
+                    ->label('Jenjang & Kelas')
                     ->state(fn (Kelompok $record): ?string => $record->resolvedJenjang())
                     ->formatStateUsing(fn (?string $state): string => in_array(strtoupper((string) $state), ['SMA', 'SMK', 'UTBK'], true) ? 'SMA/SMK' : (string) $state)
                     ->badge()
@@ -169,28 +168,25 @@ class KelompokResource extends Resource
                         'SMA', 'SMA/SMK', 'SMK', 'UTBK' => 'success',
                         default => 'gray',
                     })
+                    ->description(fn (Kelompok $record): string => $record->resolvedTingkatKelas() ?: '-')
                     ->sortable()
                     ->toggleable(),
 
-                TextColumn::make('tingkat_kelas')
-                    ->label('Kelas')
-                    ->state(fn (Kelompok $record): string => $record->resolvedTingkatKelas() ?: '-')
-                    ->searchable()
-                    ->toggleable(),
-
                 TextColumn::make('jadwal_hari')
-                    ->label('Hari')
+                    ->label('Jadwal')
+                    ->description(fn ($record): string => substr((string) $record->jam_mulai, 0, 5) . ' - ' . substr((string) $record->jam_selesai, 0, 5))
                     ->toggleable(),
 
-                TextColumn::make('jam_mulai')
-                    ->label('Jam')
-                    ->formatStateUsing(fn ($record) => substr($record->jam_mulai, 0, 5) . ' - ' . substr($record->jam_selesai, 0, 5))
+                TextColumn::make('tentor.name')
+                    ->label('Tentor')
+                    ->placeholder('Belum ditentukan')
+                    ->visibleFrom('lg')
                     ->toggleable(),
 
-                // Menghitung jumlah siswa dalam kelompok
                 TextColumn::make('siswa_count')
                     ->counts('siswa')
-                    ->label('Jml Siswa')
+                    ->label('Siswa')
+                    ->suffix(' siswa')
                     ->alignCenter()
                     ->toggleable(),
             ])

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\Turnstile;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RegistrationRequest extends FormRequest
 {
@@ -89,6 +91,7 @@ class RegistrationRequest extends FormRequest
                 'in:Kids XS,Kids S,Kids M,Kids L,Kids XL,Dewasa XS,Dewasa S,Dewasa M,Dewasa L,Dewasa XL,Dewasa 2XL,S,M,L,XL,XXL',
             ],
             'website_address' => ['nullable', 'max:0', 'prohibited'],
+            'cf-turnstile-response' => Rule::when(Turnstile::isEnabled(), ['required', new Turnstile()]),
         ];
     }
 
@@ -238,6 +241,13 @@ class RegistrationRequest extends FormRequest
                 'Literasi B. Indonesia',
                 'Literasi B. Inggris',
                 'Penalaran Matematika (PM)',
+                'Penalaran Umum',
+                'Pengetahuan dan Pemahaman Umum',
+                'Kemampuan Memahami Bacaan dan Menulis',
+                'Pengetahuan Kuantitatif',
+                'Literasi Bahasa Indonesia',
+                'Literasi Bahasa Inggris',
+                'Penalaran Matematika',
             ];
             if (is_array($mapels)) {
                 foreach ($mapels as $m) {
@@ -303,6 +313,7 @@ class RegistrationRequest extends FormRequest
             'paket_pendaftaran.required' => 'Pilihan biaya pendaftaran (Langkah 5) wajib dipilih.',
             'ukuran_kaos.required_if' => 'Ukuran kaos wajib dipilih jika memilih opsi pendaftaran dengan kaos.',
             'website_address.prohibited' => 'Aktivitas bot terdeteksi.',
+            'cf-turnstile-response.required' => 'Silakan selesaikan verifikasi keamanan (Cloudflare Turnstile) terlebih dahulu.',
         ];
     }
 }

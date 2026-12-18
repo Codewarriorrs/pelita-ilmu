@@ -305,21 +305,24 @@ class SiswaResource extends Resource
         return $table
             ->defaultSort('tanggal_daftar', 'desc')
             ->defaultPaginationPageOption(10)
+            ->striped()
             ->columns([
                 TextColumn::make('nama_lengkap')
-                    ->label('Nama Siswa')
+                    ->label('Siswa')
+                    ->description(fn (Siswa $record): ?string => filled($record->asal_sekolah) && $record->asal_sekolah !== '-' ? str($record->asal_sekolah)->limit(28)->toString() : null)
                     ->searchable()
                     ->sortable()
+                    ->wrap()
                     ->weight('bold'),
                 TextColumn::make('kelompok_list')
-                    ->label('Kelompok Belajar')
+                    ->label('Kelompok')
                     ->disabledClick()
                     ->toggleable()
                     ->state(function (Siswa $record): \Illuminate\Support\HtmlString {
                         $kelompoks = $record->kelompok;
                         $count = $kelompoks->count();
                         if ($count === 0) {
-                            return new \Illuminate\Support\HtmlString('<span style="font-size: 11px; color: #94a3b8; font-style: italic;">Belum ada kelompok</span>');
+                            return new \Illuminate\Support\HtmlString('<span style="font-size: 11px; color: #94a3b8; font-style: italic;">Belum ada</span>');
                         }
 
                         $itemsHtml = '';
@@ -391,39 +394,38 @@ class SiswaResource extends Resource
                         HTML);
                     }),
                 TextColumn::make('kelas')
-                    ->label('Kelas')
+                    ->label('Kelas & Program')
                     ->badge()
                     ->color('primary')
+                    ->description(function (Siswa $record): string {
+                        $tipe = $record->tipe_belajar === 'PRIVAT' ? 'Privat' : 'Kelompok';
+                        $prog = filled($record->kategori_kelas) ? str($record->kategori_kelas)->limit(20)->toString() : null;
+
+                        return $prog ? "{$tipe} • {$prog}" : $tipe;
+                    })
                     ->sortable()
-                    ->toggleable(),
-                TextColumn::make('kategori_kelas')
-                    ->label('Program')
-                    ->sortable()
-                    ->limit(25)
-                    ->toggleable(),
-                TextColumn::make('tipe_belajar')
-                    ->label('Tipe')
                     ->toggleable(),
                 TextColumn::make('status_siswa')
-                    ->label('Status')
+                    ->label('Status & Kontak')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'AKTIF' => 'success',
+                        'CALON' => 'warning',
+                        'BELUM_MULAI' => 'info',
+                        'NONAKTIF' => 'danger',
+                        default => 'gray',
+                    })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'AKTIF' => '🟢 AKTIF',
-                        'CALON' => '🟡 CALON',
-                        'BELUM_MULAI' => '🟠 BELUM MULAI',
-                        'NONAKTIF' => '🔴 NONAKTIF',
+                        'BELUM_MULAI' => 'BELUM MULAI',
                         default => $state,
                     })
-                    ->weight('extrabold')
-                    ->toggleable(),
-                TextColumn::make('no_telp_ortu')
-                    ->label('WhatsApp Ortu')
-                    ->icon('heroicon-m-phone')
-                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false)
+                    ->description(fn (Siswa $record): ?string => (auth()->user()?->isAdmin() ?? false) && filled($record->no_telp_ortu) ? 'WA: ' . $record->no_telp_ortu : null)
                     ->toggleable(),
                 TextColumn::make('biaya_bulanan')
-                    ->label('Biaya/Bln')
+                    ->label('SPP/Bln')
                     ->money('IDR', locale: 'id')
                     ->visible(fn () => auth()->user()?->isAdmin() ?? false)
+                    ->visibleFrom('lg')
                     ->toggleable(),
                 TextColumn::make('keterangan')
                     ->label('Keterangan')

@@ -5,11 +5,14 @@ namespace Database\Seeders;
 use App\Models\Kelompok;
 use App\Models\MataPelajaran;
 use App\Models\Pembayaran;
+use App\Models\Ruangan;
 use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\Models\Role;
 use ZipArchive;
 
 class RealDataImportSeeder extends Seeder
@@ -25,6 +28,10 @@ class RealDataImportSeeder extends Seeder
             throw new \RuntimeException($message);
         }
 
+        $this->seedRolesAndPermissions();
+        $this->seedRuangans();
+        $this->seedOfficialUtbkMapels();
+
         $pendataanLookup = $this->parsePendataanUlang();
         $csvStudents = $this->parseRekapPembayaranCsv();
         $groups = $this->parseKelompokSheet1();
@@ -36,14 +43,7 @@ class RealDataImportSeeder extends Seeder
         $adminId = User::where('role', 'ADMIN')->value('id') ?? User::value('id');
 
         DB::transaction(function () use ($pendataanLookup, $csvStudents, $groups, $adminId): void {
-            if (! empty($groups)) {
-                DB::table('detail_presensi')->delete();
-                DB::table('pemetaan_kelompok')->delete();
-            }
-
-            if (! empty($csvStudents)) {
-                DB::table('pembayaran')->where('untuk_bulan', 12)->where('untuk_tahun', 2026)->delete();
-            }
+            // Sinkronkan siswa + pembayaran Desember + kelompok tanpa menghapus detail_presensi yang sudah tercatat.
 
             // 2. Sinkronkan seluruh siswa dari Master Rekap Pembayaran + lengkapi Nama Lengkap dari Pendataan Ulang
             $siswaByUid = [];
@@ -197,10 +197,80 @@ class RealDataImportSeeder extends Seeder
                 }
 
                 if (! empty($memberIds)) {
-                    $kelompok->siswa()->syncWithoutDetaching(array_unique($memberIds));
+                    $kelompok->siswa()->sync(array_unique($memberIds));
                 }
             }
         });
+    }
+
+    protected function seedRolesAndPermissions(): void
+    {
+        if (! Schema::hasTable('roles')) {
+            return;
+        }
+
+        Role::firstOrCreate(['name' => 'ADMIN', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'TENTOR', 'guard_name' => 'web']);
+    }
+
+    protected function seedRuangans(): void
+    {
+        if (! Schema::hasTable('ruangan')) {
+            return;
+        }
+
+        $rooms = [
+            'A1.1' => 8,
+            'A1.2' => 8,
+            'A1.3' => 15,
+            'A1.4' => 15,
+            'A2.1' => 26,
+            'A2.2' => 15,
+            'A2.3' => 18,
+            'A2.4' => 18,
+            'A2.5' => 15,
+            'A2.6' => 15,
+            'A2.7' => 10,
+            'B2' => 10,
+            'B3' => 13,
+            'B4' => 14,
+            'B5' => 11,
+            'B6' => 14,
+            'C3' => 10,
+            'C5' => 18,
+        ];
+
+        foreach ($rooms as $nama => $kapasitas) {
+            Ruangan::updateOrCreate(
+                ['nama_ruangan' => $nama],
+                ['kapasitas' => $kapasitas]
+            );
+        }
+    }
+
+    protected function seedOfficialUtbkMapels(): void
+    {
+        $utbkMapels = [
+            'Penalaran Umum',
+            'Pengetahuan dan Pemahaman Umum',
+            'Kemampuan Memahami Bacaan dan Menulis',
+            'Pengetahuan Kuantitatif',
+            'Literasi Bahasa Indonesia',
+            'Literasi Bahasa Inggris',
+            'Penalaran Matematika',
+        ];
+
+        foreach ($utbkMapels as $nama) {
+            MataPelajaran::firstOrCreate(
+                [
+                    'nama_mapel' => $nama,
+                    'jenjang' => 'SMA',
+                ],
+                [
+                    'tingkat_kelas' => 'Kelas 12 SMA / UTBK',
+                ]
+            );
+        }
     }
 
     protected function parsePendataanUlang(): array
@@ -299,7 +369,9 @@ class RealDataImportSeeder extends Seeder
 
     protected function parseKelompokSheet1(): array
     {
-        $file = database_path('data/Data Kelompok Siswa All Pelita Ilmu 19092026.xlsx');
+        $latestFile = database_path('data/Data Kelompok Siswa All Pelita Ilmu Terbaru.xlsx');
+        $legacyFile = database_path('data/Data Kelompok Siswa All Pelita Ilmu 19092026.xlsx');
+        $file = file_exists($latestFile) ? $latestFile : $legacyFile;
         if (! file_exists($file)) {
             return [];
         }
@@ -333,9 +405,21 @@ class RealDataImportSeeder extends Seeder
                 }
                 $v = (string) $cell->v;
                 $t = (string) $cell['t'];
-                $rows[$rNum][$ci] = trim(($t === 's' && isset($ss[(int) $v])) ? $ss[(int) $v] : $v);
+                if ($t === 's' && isset($ss[(int) $v])) {
+                    $v = $ss[(int) $v];
+                } elseif ($t === 'inlineStr') {
+                    $v = (string) $cell->is->t;
+                }
+                $rows[$rNum][$ci] = trim($v);
             }
         }
+
+        $skipTokens = ['NO', 'NAMA', 'NAMA/MAPEL', 'SEKOLAH', 'UNIQUE ID', 'UNIQUEID'];
+        $cleanHeader = function (string $val) use ($skipTokens): string {
+            $trimmed = trim($val);
+
+            return in_array(strtoupper($trimmed), $skipTokens, true) ? '' : $trimmed;
+        };
 
         $groups = [];
         for ($c = 1; $c <= $maxCol; $c++) {
@@ -349,9 +433,9 @@ class RealDataImportSeeder extends Seeder
 
                 $cPrev = $c - 1;
                 if ($r === 5) {
-                    $mapel = $rows[2][$cPrev] ?? ($rows[2][$c] ?? '');
-                    $kelas = $rows[3][$cPrev] ?? ($rows[3][$c] ?? '');
-                    $kelLabel = $rows[4][$cPrev] ?? ($rows[4][$c] ?? '');
+                    $mapel = $cleanHeader($rows[2][$cPrev] ?? '') ?: $cleanHeader($rows[2][$c] ?? '');
+                    $kelas = $cleanHeader($rows[3][$cPrev] ?? '') ?: $cleanHeader($rows[3][$c] ?? '');
+                    $kelLabel = $cleanHeader($rows[4][$cPrev] ?? '') ?: $cleanHeader($rows[4][$c] ?? '');
                     if ($mapel !== '') {
                         $colMapel = $mapel;
                     }
@@ -359,9 +443,10 @@ class RealDataImportSeeder extends Seeder
                         $colKelas = $kelas;
                     }
                 } else {
-                    $above1 = $rows[$r - 1][$cPrev] ?? ($rows[$r - 1][$c] ?? '');
-                    $above2 = $rows[$r - 2][$cPrev] ?? ($rows[$r - 2][$c] ?? '');
-                    $kelLabel = $above1 ?: $above2;
+                    $above1 = $cleanHeader($rows[$r - 1][$cPrev] ?? '') ?: $cleanHeader($rows[$r - 1][$c] ?? '');
+                    $above2 = $cleanHeader($rows[$r - 2][$cPrev] ?? '') ?: $cleanHeader($rows[$r - 2][$c] ?? '');
+                    $above3 = $cleanHeader($rows[$r - 3][$cPrev] ?? '') ?: $cleanHeader($rows[$r - 3][$c] ?? '');
+                    $kelLabel = $above1 ?: ($above2 ?: $above3);
                     $mapel = $colMapel;
                     $kelas = $colKelas;
                 }
@@ -553,7 +638,11 @@ class RealDataImportSeeder extends Seeder
             str_contains($u, 'INDO') => 'Bahasa Indonesia',
             $u === 'IPA' => 'IPA',
             $u === 'IPS' => 'IPS',
-            in_array($u, ['PK', 'PM', 'PU', 'PPU DAN KMBM', 'PPU'], true) => "UTBK ({$u})",
+            $u === 'PU' => 'Penalaran Umum',
+            $u === 'PK' => 'Pengetahuan Kuantitatif',
+            $u === 'PM' => 'Penalaran Matematika',
+            str_contains($u, 'PPU') => 'Pengetahuan dan Pemahaman Umum',
+            str_contains($u, 'KMBM') || str_contains($u, 'PBM') => 'Kemampuan Memahami Bacaan dan Menulis',
             default => ucwords(mb_strtolower(trim($rawMapel))),
         };
     }

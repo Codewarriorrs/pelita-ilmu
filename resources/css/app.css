@@ -121,3 +121,20 @@
     border: none;
     animation: pulseGlow 3s ease-in-out infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .hero-badge,
+    .hero-title,
+    .hero-logo,
+    .hero-subtitle,
+    .hero-cta,
+    .hero-orbit,
+    .bd-dot {
+        animation: none !important;
+        transition: none !important;
+    }
+}

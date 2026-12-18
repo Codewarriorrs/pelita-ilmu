@@ -337,30 +337,25 @@ class AuthorizationAndDuplicateTest extends TestCase
         Livewire::test(ListSiswas::class)
             ->assertTableColumnExists('kelompok_list', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('kelas', fn ($col): bool => $col->isToggleable())
-            ->assertTableColumnExists('kategori_kelas', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('status_siswa', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('biaya_bulanan', fn ($col): bool => $col->isToggleable());
 
         Livewire::test(ListKelompoks::class)
-            ->assertTableColumnExists('mapel.nama_mapel', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('jenjang', fn ($col): bool => $col->isToggleable())
-            ->assertTableColumnExists('tingkat_kelas', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('jadwal_hari', fn ($col): bool => $col->isToggleable())
-            ->assertTableColumnExists('jam_mulai', fn ($col): bool => $col->isToggleable())
+            ->assertTableColumnExists('tentor.name', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('siswa_count', fn ($col): bool => $col->isToggleable());
 
         Livewire::test(ListPembayarans::class)
             ->assertTableColumnExists('nama_lengkap', fn ($col): bool => $col->isToggleable())
-            ->assertTableColumnExists('periode_spp', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('biaya_dibayar', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('status_bayar', fn ($col): bool => $col->isToggleable())
-            ->assertTableColumnExists('tanggal_bayar', fn ($col): bool => $col->isToggleable());
+            ->assertTableColumnExists('keterangan', fn ($col): bool => $col->isToggleable());
 
         Livewire::test(ListJadwalKelompoks::class)
             ->assertTableColumnExists('tanggal_sesi', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('kelompok.nama_kelompok', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('tentor.name', fn ($col): bool => $col->isToggleable())
-            ->assertTableColumnExists('ruang_kelas', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('status_sesi', fn ($col): bool => $col->isToggleable());
 
         Livewire::test(ListMataPelajarans::class)
@@ -377,7 +372,6 @@ class AuthorizationAndDuplicateTest extends TestCase
 
         Livewire::test(ListUsers::class)
             ->assertTableColumnExists('name', fn ($col): bool => $col->isToggleable())
-            ->assertTableColumnExists('email', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('role', fn ($col): bool => $col->isToggleable())
             ->assertTableColumnExists('pengajuan_password', fn ($col): bool => $col->isToggleable());
     }

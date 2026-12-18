@@ -20,6 +20,7 @@ Route::post('/ajukan-ubah-password', [\App\Http\Controllers\PasswordResetRequest
 Route::get('/ubah-password/{token}', [\App\Http\Controllers\PasswordResetRequestController::class, 'showResetForm'])
     ->name('password.reset-token');
 Route::post('/ubah-password/{token}', [\App\Http\Controllers\PasswordResetRequestController::class, 'submitReset'])
+    ->middleware('throttle:10,1')
     ->name('password.reset-token.submit');
 
 // Redirect /admin, /adminlogin, dan /login ke panel /behindpelita

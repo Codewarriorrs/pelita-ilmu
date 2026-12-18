@@ -635,6 +635,13 @@ class PendaftaranResource extends Resource
                 'Literasi B. Indonesia',
                 'Literasi B. Inggris',
                 'Penalaran Matematika (PM)',
+                'Penalaran Umum',
+                'Pengetahuan dan Pemahaman Umum',
+                'Kemampuan Memahami Bacaan dan Menulis',
+                'Pengetahuan Kuantitatif',
+                'Literasi Bahasa Indonesia',
+                'Literasi Bahasa Inggris',
+                'Penalaran Matematika',
             ];
             $utbkCount = 0;
             $regCount = 0;

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\JadwalKelompok;
 use App\Models\PasswordResetRequest;
-use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Siswa;
 use Illuminate\Http\JsonResponse;
@@ -69,10 +68,14 @@ class NotificationFeedController extends Controller
             }
         }
 
-        // 2. Sesi Sedang Berlangsung Hari Ini
+        // 2. Sesi Sedang Berlangsung Hari Ini (Tentor hanya melihat sesinya sendiri)
         $activeSessions = JadwalKelompok::with(['kelompok.mapel', 'tentor'])
             ->whereDate('tanggal_sesi', $today)
             ->where('status_sesi', '!=', 'BATAL')
+            ->when(! $isAdmin, fn ($q) => $q->where(function ($sub) use ($user): void {
+                $sub->where('tentor_id', $user->id)
+                    ->orWhereHas('kelompok', fn ($kq) => $kq->where('tentor_id', $user->id));
+            }))
             ->get();
 
         foreach ($activeSessions as $sesi) {
@@ -119,16 +122,15 @@ class NotificationFeedController extends Controller
             $currentMonth = (int) $now->month;
             $currentYear = (int) $now->year;
 
-            $paidSiswaIds = Pembayaran::where('untuk_bulan', $currentMonth)
-                ->where('untuk_tahun', $currentYear)
-                ->where('status_bayar', 'LUNAS')
-                ->pluck('siswa_id');
-
             $unpaidStudents = Siswa::where('status_siswa', 'AKTIF')
-                ->whereNotIn('id', $paidSiswaIds)
+                ->whereDoesntHave('pembayarans', function ($query) use ($currentMonth, $currentYear): void {
+                    $query->where('untuk_bulan', $currentMonth)
+                        ->where('untuk_tahun', $currentYear)
+                        ->where('status_bayar', 'LUNAS');
+                })
                 ->orderBy('nama_lengkap')
                 ->limit(5)
-                ->get();
+                ->get(['id', 'nama_lengkap', 'kelas']);
 
             foreach ($unpaidStudents as $s) {
                 $isLate = $now->day > 10;

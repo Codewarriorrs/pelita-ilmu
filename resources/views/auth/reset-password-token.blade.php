@@ -52,6 +52,8 @@
                        class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm leading-6 text-slate-950 shadow-sm ring-1 ring-inset ring-slate-950/10 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#009688]">
             </div>
 
+            <x-turnstile />
+
             <button type="submit"
                     class="flex w-full justify-center rounded-lg bg-[#00887a] hover:bg-[#007769] px-3 py-2 text-sm font-semibold leading-6 text-white shadow-sm transition-colors cursor-pointer">
                 Simpan Password Baru
