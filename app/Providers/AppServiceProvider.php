@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Policies\PermissionPolicy;
 use App\Policies\RolePolicy;
+use Filament\Forms\Components\Select;
+use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -61,5 +63,8 @@ class AppServiceProvider extends ServiceProvider
         }
 
         \Illuminate\Database\Eloquent\Model::preventLazyLoading(! app()->isProduction());
+
+        Select::configureUsing(fn (Select $select): Select => $select->native(false));
+        SelectFilter::configureUsing(fn (SelectFilter $filter): SelectFilter => $filter->native(false));
     }
 }

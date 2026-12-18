@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\RekapPresensiMatrix;
 use App\Filament\Resources\JadwalKelompoks\Pages\CreateJadwalKelompok;
 use App\Filament\Resources\JadwalKelompoks\Pages\ListJadwalKelompoks;
+use App\Filament\Resources\Kelompoks\Pages\ListKelompoks;
 use App\Filament\Resources\Ruangans\Pages\CreateRuangan;
 use App\Filament\Resources\Ruangans\Pages\EditRuangan;
 use App\Filament\Resources\Ruangans\Pages\ListRuangans;
@@ -540,6 +541,142 @@ class PresensiAndJadwalTest extends TestCase
             ->set('data.kelas', 'Kelas 8 SMP');
 
         $this->assertSame([], $create->get('data.kelompok'));
+
+        // Aturan TKA SMP hanya Kelas 8 & 9 (ditolak di Kelas 7) dan UTBK SMA hanya Kelas 12 & Alumni (ditolak di Kelas 10 & 11)
+        $kelompokTkaSmp = Kelompok::create([
+            'nama_kelompok' => 'SMP TKA MATEMATIKA',
+            'mapel_id' => $this->mapel->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => 'SMP',
+            'tingkat_kelas' => 'Kelas 7-9 SMP',
+            'jadwal_hari' => 'Selasa',
+            'jam_mulai' => '15:30:00',
+            'jam_selesai' => '17:00:00',
+        ]);
+
+        $kelompokUtbk = Kelompok::create([
+            'nama_kelompok' => 'UTBK PK&PM INTENSIF',
+            'mapel_id' => $this->mapel->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => 'SMA',
+            'tingkat_kelas' => '10-12 SMA',
+            'jadwal_hari' => 'Jumat',
+            'jam_mulai' => '15:30:00',
+            'jam_selesai' => '17:00:00',
+        ]);
+
+        $this->assertNotContains($kelompokTkaSmp->id, Kelompok::matchingIdsForClass('Kelas 7 SMP', 'Reguler'));
+        $this->assertContains($kelompokTkaSmp->id, Kelompok::matchingIdsForClass('Kelas 8 SMP', 'Reguler'));
+        $this->assertContains($kelompokTkaSmp->id, Kelompok::matchingIdsForClass('Kelas 9 SMP', 'Reguler'));
+
+        $this->assertNotContains($kelompokUtbk->id, Kelompok::matchingIdsForClass('Kelas 10 SMA', 'Reguler'));
+        $this->assertNotContains($kelompokUtbk->id, Kelompok::matchingIdsForClass('Kelas 11 SMA', 'Reguler'));
+        $this->assertContains($kelompokUtbk->id, Kelompok::matchingIdsForClass('Kelas 12 SMA', 'Reguler'));
+        $this->assertContains($kelompokUtbk->id, Kelompok::matchingIdsForClass('Alumni / Gap Year (Persiapan UTBK)', 'Reguler'));
+    }
+
+    public function test_list_kelompoks_filter_jenjang_handles_explicit_and_fallback_rows_and_badge_css_is_present(): void
+    {
+        $this->actingAs($this->admin);
+
+        $mapelSd = MataPelajaran::create([
+            'nama_mapel' => 'Tematik Filter Test SD',
+            'jenjang' => 'SD',
+            'tingkat_kelas' => 'Kelas 4 SD',
+        ]);
+        $mapelSmpMtk = MataPelajaran::create([
+            'nama_mapel' => 'Matematika 7 SMP',
+            'jenjang' => 'TK',
+            'tingkat_kelas' => null,
+        ]);
+        $mapelTk = MataPelajaran::create([
+            'nama_mapel' => 'Calistung & Tematik TK',
+            'jenjang' => 'TK',
+            'tingkat_kelas' => 'TK A',
+        ]);
+        $mapelSma = MataPelajaran::create([
+            'nama_mapel' => 'Matematika Wajib 12 SMA',
+            'jenjang' => 'SMA',
+            'tingkat_kelas' => '12 SMA',
+        ]);
+
+        // Simulasi data kotor dari seeder lama: KELAS 4 berkedok SMA, KELAS 7 MTK berkedok TK
+        $kelompokSd = Kelompok::create([
+            'nama_kelompok' => 'KELAS 4 PAGI TEST',
+            'mapel_id' => $mapelSd->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => 'SMA',
+            'tingkat_kelas' => null,
+            'jadwal_hari' => 'Rabu',
+            'jam_mulai' => '15:00:00',
+            'jam_selesai' => '16:30:00',
+        ]);
+        $kelompokSmpMtk = Kelompok::create([
+            'nama_kelompok' => 'KELAS 7 MTK FILTER TEST',
+            'mapel_id' => $mapelSmpMtk->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => 'TK',
+            'tingkat_kelas' => null,
+            'jadwal_hari' => 'Senin',
+            'jam_mulai' => '15:30:00',
+            'jam_selesai' => '17:00:00',
+        ]);
+        $kelompokTk = Kelompok::create([
+            'nama_kelompok' => 'TK A FILTER TEST',
+            'mapel_id' => $mapelTk->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => 'TK',
+            'tingkat_kelas' => 'TK A',
+            'jadwal_hari' => 'Kamis',
+            'jam_mulai' => '14:00:00',
+            'jam_selesai' => '15:30:00',
+        ]);
+        $kelompokSma = Kelompok::create([
+            'nama_kelompok' => 'KELAS 12 MATWA FILTER TEST',
+            'mapel_id' => $mapelSma->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => 'SMA',
+            'tingkat_kelas' => '12 SMA',
+            'jadwal_hari' => 'Jumat',
+            'jam_mulai' => '17:00:00',
+            'jam_selesai' => '18:30:00',
+        ]);
+        $kelompokSmk = Kelompok::create([
+            'nama_kelompok' => 'SMK MATWA 1 TEST',
+            'mapel_id' => $mapelSma->id,
+            'tentor_id' => $this->tentorA->id,
+            'jenjang' => null,
+            'tingkat_kelas' => null,
+            'jadwal_hari' => 'Sabtu',
+            'jam_mulai' => '10:00:00',
+            'jam_selesai' => '11:30:00',
+        ]);
+        $this->assertSame('SMA', $kelompokSmk->jenjang);
+
+        Livewire::test(ListKelompoks::class)
+            ->filterTable('jenjang', 'TK')
+            ->assertCanSeeTableRecords([$kelompokTk])
+            ->assertCanNotSeeTableRecords([$kelompokSmpMtk, $kelompokSd, $kelompokSma, $kelompokSmk]);
+
+        Livewire::test(ListKelompoks::class)
+            ->filterTable('jenjang', 'SD')
+            ->assertCanSeeTableRecords([$kelompokSd])
+            ->assertCanNotSeeTableRecords([$kelompokTk, $kelompokSmpMtk, $kelompokSma, $kelompokSmk]);
+
+        Livewire::test(ListKelompoks::class)
+            ->filterTable('jenjang', 'SMP')
+            ->assertCanSeeTableRecords([$this->kelompokA, $kelompokSmpMtk])
+            ->assertCanNotSeeTableRecords([$kelompokTk, $kelompokSd, $kelompokSma, $kelompokSmk]);
+
+        Livewire::test(ListKelompoks::class)
+            ->filterTable('jenjang', 'SMA')
+            ->assertCanSeeTableRecords([$kelompokSma, $kelompokSmk])
+            ->assertCanNotSeeTableRecords([$kelompokTk, $kelompokSd, $kelompokSmpMtk]);
+
+        $this->get('/behindpelita/kelompoks')
+            ->assertOk()
+            ->assertSee('.fi-fo-select .fi-badge', false)
+            ->assertSee('.fi-badge.fi-color-primary', false);
     }
 
     public function test_rekap_presensi_matrix_tahun_dropdown_and_kelompok_filter(): void

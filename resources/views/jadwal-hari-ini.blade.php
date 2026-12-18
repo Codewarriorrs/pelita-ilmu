@@ -188,7 +188,7 @@
                         </div>
 
                         <!-- Kartu Sesi -->
-                        <article class="flex-1 min-w-0 bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-transform duration-200 hover:-translate-y-0.5 {{ $sesi->isLive ? 'ring-2 ring-emerald-500/35' : '' }}">
+                        <article class="flex-1 min-w-0 w-full bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-transform duration-200 hover:-translate-y-0.5 {{ $sesi->isLive ? 'ring-2 ring-emerald-500/35' : '' }}">
                             <div class="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-stone-200">
                                 <div class="min-w-0 flex-1">
                                     <h2 class="font-headline text-base sm:text-xl font-extrabold text-[#193836] leading-snug break-words">

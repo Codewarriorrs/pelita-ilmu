@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         @if (str_starts_with(config('app.url'), 'https://'))
             <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
         @endif
@@ -58,6 +58,10 @@
         <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
 
         <style>
+            html {
+                overflow-x: clip;
+            }
+
             body {
                 font-family: 'Instrument Sans', sans-serif;
                 background-color: #F8FAFC;
@@ -157,7 +161,7 @@
             @include('partials.navbar')
         @endif
 
-        <main class="flex-1 {{ View::hasSection('hide_navbar') ? '' : 'pt-20' }}">
+        <main class="flex-1 overflow-x-clip {{ View::hasSection('hide_navbar') ? '' : 'pt-20' }}">
             @yield('content')
         </main>
 
@@ -166,12 +170,18 @@
         <!-- MOBILE FLOATING BOTTOM NAVBAR (Neo-Brutalist Anti-Metallic Theme) -->
         @php
             $navActive = match(true) {
-                request()->routeIs('pendaftaran') => 2,
+                request()->routeIs('jadwal.hari-ini') => 2,
+                request()->routeIs('pendaftaran') => 3,
                 request()->routeIs('home') && request()->is('/') => 0,
                 default => 0,
             };
         @endphp
-        <div class="fixed inset-x-0 bottom-4 z-40 mx-auto w-[94vw] max-w-sm h-14 bg-[#193836] border-2 border-black rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex items-center justify-around px-2 md:hidden">
+        <nav
+            aria-label="Navigasi Mobile"
+            class="fixed inset-x-0 bottom-0 z-[90] flex justify-center px-3 pointer-events-none lg:hidden"
+            style="position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; padding-bottom: max(1rem, env(safe-area-inset-bottom));"
+        >
+            <div class="pointer-events-auto w-full max-w-sm h-14 bg-[#193836] border-2 border-black rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex items-center justify-around px-2">
             <!-- Item 1: Beranda -->
             <a href="{{ route('home') }}" aria-label="Beranda" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 0 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
                 <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
@@ -188,19 +198,28 @@
                 @endif
             </a>
 
-            <!-- Item 3: Pendaftaran -->
-            <a href="{{ route('pendaftaran') }}" aria-label="Pendaftaran Online" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 2 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
-                <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            <!-- Item 3: Jadwal Hari Ini -->
+            <a href="{{ route('jadwal.hari-ini') }}" data-dismiss-new-badge="nav_jadwal_hari_ini" aria-label="Jadwal Hari Ini" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 2 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
+                <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 @if($navActive === 2)
+                    <span class="text-xs font-headline font-extrabold whitespace-nowrap">Jadwal</span>
+                @endif
+            </a>
+
+            <!-- Item 4: Pendaftaran -->
+            <a href="{{ route('pendaftaran') }}" aria-label="Pendaftaran Online" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 {{ $navActive === 3 ? 'bg-highlight text-void font-bold border border-black shadow-sm' : 'text-white/80 hover:text-white' }}">
+                <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                @if($navActive === 3)
                     <span class="text-xs font-headline font-extrabold whitespace-nowrap">Daftar</span>
                 @endif
             </a>
 
-            <!-- Item 4: Kontak Section -->
+            <!-- Item 5: Kontak Section -->
             <a href="{{ route('home') }}#kontak" aria-label="Hubungi Kami" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300 text-white/80 hover:text-white">
                 <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
             </a>
-        </div>
+            </div>
+        </nav>
 
         <!-- EASTER EGG GAME MODAL -->
         <div id="easter-egg-modal" class="fixed inset-0 z-[120] hidden flex items-center justify-center bg-black/80 p-3 sm:p-6">

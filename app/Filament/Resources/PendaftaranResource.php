@@ -382,7 +382,9 @@ class PendaftaranResource extends Resource
                                     ->with(['mapel'])
                                     ->withCount('siswa')
                                     ->get()
-                                    ->filter(fn ($k) => $k->siswa_count < 9)
+                                    ->filter(fn ($k) => $k->siswa_count < 9
+                                        && (\App\Models\Kelompok::resolveClassScope($record->kelas, $record->kategori_kelas)['jenjang'] === null
+                                            || $k->matchesStudentClass($record->kelas, $record->kategori_kelas)))
                                     ->mapWithKeys(function ($k) {
                                         $sisa = 9 - $k->siswa_count;
                                         $mapelTitle = $k->mapel?->nama_mapel ?? '-';
@@ -417,7 +419,9 @@ class PendaftaranResource extends Resource
                             $options = $genQuery->with(['mapel'])
                                 ->withCount('siswa')
                                 ->get()
-                                ->filter(fn ($k) => $k->siswa_count < 9)
+                                ->filter(fn ($k) => $k->siswa_count < 9
+                                    && (\App\Models\Kelompok::resolveClassScope($record->kelas, $record->kategori_kelas)['jenjang'] === null
+                                        || $k->matchesStudentClass($record->kelas, $record->kategori_kelas)))
                                 ->mapWithKeys(function ($k) {
                                     $sisa = 9 - $k->siswa_count;
                                     $mapelTitle = $k->mapel?->nama_mapel ?? 'Semua Mapel';
