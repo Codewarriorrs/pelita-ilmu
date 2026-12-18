@@ -13,7 +13,16 @@ class ViewSiswa extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make(),
+            EditAction::make()->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
         ];
+    }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        if (! (auth()->user()?->isAdmin() ?? false)) {
+            unset($data['no_telp_ortu'], $data['biaya_bulanan']);
+        }
+
+        return $data;
     }
 }

@@ -8,29 +8,42 @@
         syncingFromTable: false,
         resizeObserver: null,
         mutationObserver: null,
+        _onWindowResize: null,
+        _onLivewireNavigated: null,
 
         init() {
             this.$nextTick(() => this.attach());
 
-            document.addEventListener('livewire:navigated', () => {
-                this.$nextTick(() => this.attach());
-            });
+            this._onWindowResize = () => this.scheduleMeasure();
+            window.addEventListener('resize', this._onWindowResize, { passive: true });
+
+            this._onLivewireNavigated = () => this.scheduleMeasure();
+            document.addEventListener('livewire:navigated', this._onLivewireNavigated);
 
             if (window.Livewire) {
                 Livewire.hook('morph.updated', () => {
-                    this.$nextTick(() => this.attach());
+                    this.scheduleMeasure();
                 });
                 Livewire.hook('commit', ({ succeed }) => {
                     succeed(() => {
-                        this.$nextTick(() => this.attach());
+                        this.scheduleMeasure();
                     });
                 });
             }
         },
 
+        scheduleMeasure() {
+            this.$nextTick(() => this.attach());
+        },
+
         findTableScroller() {
-            const candidates = Array.from(document.querySelectorAll('.fi-ta-content-ctn, .fi-ta-content'));
-            return candidates.find((el) => el.scrollWidth > el.clientWidth + 1)
+            const scope = this.$el.closest('.fi-page-content, .fi-ta, main') || document;
+            const scoped = Array.from(scope.querySelectorAll('.fi-ta-content-ctn, .fi-ta-content'));
+            const candidates = scoped.length > 0
+                ? scoped
+                : Array.from(document.querySelectorAll('.fi-ta-content-ctn, .fi-ta-content'));
+
+            return candidates.find((el) => el.scrollWidth > el.clientWidth + 2)
                 || candidates[0]
                 || null;
         },
@@ -114,6 +127,12 @@
         },
 
         destroy() {
+            if (this._onWindowResize) {
+                window.removeEventListener('resize', this._onWindowResize);
+            }
+            if (this._onLivewireNavigated) {
+                document.removeEventListener('livewire:navigated', this._onLivewireNavigated);
+            }
             if (this.tableEl && this._onTableScroll) {
                 this.tableEl.removeEventListener('scroll', this._onTableScroll);
             }

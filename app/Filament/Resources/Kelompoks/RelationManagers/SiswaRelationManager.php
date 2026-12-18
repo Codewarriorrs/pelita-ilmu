@@ -63,6 +63,7 @@ class SiswaRelationManager extends RelationManager
                 TextColumn::make('no_telp_ortu')
                     ->label('No. Telp Orang Tua')
                     ->icon('heroicon-m-phone')
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false)
                     ->toggleable(),
             ])
             ->headerActions([

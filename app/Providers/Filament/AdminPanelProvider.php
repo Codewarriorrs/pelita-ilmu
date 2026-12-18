@@ -69,13 +69,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 \Filament\View\PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER,
-                fn () => view('filament.resources.pembayaran-resource.components.sticky-scrollbar'),
-                scopes: \App\Filament\Resources\PembayaranResource\Pages\ListPembayarans::class,
-            )
-            ->renderHook(
-                \Filament\View\PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER,
-                fn () => view('filament.resources.pembayaran-resource.components.sticky-scrollbar'),
-                scopes: \App\Filament\Resources\PendaftaranResource\Pages\ListPendaftarans::class,
+                fn (): \Illuminate\Contracts\View\View => view('filament.resources.pembayaran-resource.components.sticky-scrollbar'),
             )
             ->renderHook(
                 \Filament\View\PanelsRenderHook::HEAD_START,

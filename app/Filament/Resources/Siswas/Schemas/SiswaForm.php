@@ -63,12 +63,14 @@ class SiswaForm
                     ->tel(),
                 TextInput::make('nama_ortu'),
                 TextInput::make('no_telp_ortu')
-                    ->tel(),
+                    ->tel()
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
                 TextInput::make('biaya_bulanan')
                     ->required()
                     ->numeric()
                     ->minValue(0)
-                    ->default(0),
+                    ->default(0)
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
             ]);
     }
 }

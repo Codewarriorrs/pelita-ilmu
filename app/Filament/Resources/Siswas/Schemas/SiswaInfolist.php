@@ -32,9 +32,11 @@ class SiswaInfolist
                 TextEntry::make('nama_ortu')
                     ->placeholder('-'),
                 TextEntry::make('no_telp_ortu')
-                    ->placeholder('-'),
+                    ->placeholder('-')
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
                 TextEntry::make('biaya_bulanan')
-                    ->numeric(),
+                    ->numeric()
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
                 TextEntry::make('created_at')
                     ->dateTime()
                     ->placeholder('-'),

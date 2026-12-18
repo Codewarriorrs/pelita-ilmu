@@ -14,15 +14,7 @@ class SiswaPolicy
 
     public function view(User $user, Siswa $siswa): bool
     {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        if ($user->isTentor()) {
-            return $siswa->kelompok()->where('tentor_id', $user->id)->exists();
-        }
-
-        return false;
+        return $user->isAdmin() || $user->isTentor();
     }
 
     public function create(User $user): bool
@@ -41,6 +33,16 @@ class SiswaPolicy
     }
 
     public function deleteAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function restore(User $user, Siswa $siswa): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function forceDelete(User $user, Siswa $siswa): bool
     {
         return $user->isAdmin();
     }

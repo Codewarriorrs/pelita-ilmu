@@ -24,6 +24,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 class SiswaResource extends Resource
@@ -33,6 +34,21 @@ class SiswaResource extends Resource
     protected static ?string $recordTitleAttribute = 'nama_lengkap';
 
     public static function canCreate(): bool
+    {
+        return auth()->user()?->isAdmin() ?? false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return auth()->user()?->isAdmin() ?? false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return auth()->user()?->isAdmin() ?? false;
+    }
+
+    public static function canDeleteAny(): bool
     {
         return auth()->user()?->isAdmin() ?? false;
     }
@@ -145,7 +161,8 @@ class SiswaResource extends Resource
                     ->label('Nama Orang Tua'),
                 TextInput::make('no_telp_ortu')
                     ->label('Nomor WhatsApp Orang Tua')
-                    ->tel(),
+                    ->tel()
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
                 TextInput::make('no_telp_siswa')
                     ->label('Nomor WhatsApp / HP Siswa')
                     ->tel(),
@@ -154,7 +171,8 @@ class SiswaResource extends Resource
                     ->numeric()
                     ->minValue(0)
                     ->prefix('Rp')
-                    ->default(0),
+                    ->default(0)
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
                 Textarea::make('alamat_rumah')
                     ->label('Alamat Rumah')
                     ->columnSpanFull(),
@@ -309,23 +327,68 @@ class SiswaResource extends Resource
                             $itemsHtml .= '<div style="padding: 4px 6px; border-bottom: 1px dashed #e2e8f0; font-size: 11px; font-weight: 500; color: #1e293b; white-space: nowrap;">' . e($k->nama_kelompok) . '</div>';
                         }
 
-                        return new \Illuminate\Support\HtmlString("
-                            <div x-data=\"{ open: false }\" @click.prevent.stop style=\"position: relative; display: inline-block;\">
-                                <button type=\"button\" 
-                                        @click.prevent.stop=\"open = !open\" 
-                                        style=\"display: inline-flex; align-items: center; gap: 5px; padding: 0.2rem 0.6rem; font-size: 0.7rem; font-weight: 800; color: #ffffff; background-color: #0f766e; border: none; border-radius: 0.45rem; cursor: pointer; text-align: left; letter-spacing: 0.03em; box-shadow: 0 1px 2px rgba(15, 118, 110, 0.25);\">
+                        return new \Illuminate\Support\HtmlString(<<<HTML
+                            <div
+                                x-data="{
+                                    open: false,
+                                    top: 0,
+                                    left: 0,
+                                    uid: {$record->id},
+                                    toggle() {
+                                        if (this.open) {
+                                            this.open = false;
+                                            return;
+                                        }
+                                        window.dispatchEvent(new CustomEvent('siswa-kelompok-dropdown-open', { detail: this.uid }));
+                                        this.open = true;
+                                        this.\$nextTick(() => this.reposition());
+                                    },
+                                    reposition() {
+                                        const trigger = this.\$refs.trigger;
+                                        const menu = this.\$refs.menu;
+                                        if (!trigger) return;
+                                        const rect = trigger.getBoundingClientRect();
+                                        const menuH = menu?.offsetHeight || 180;
+                                        const menuW = Math.max(menu?.offsetWidth || 220, 220);
+                                        const spaceBelow = window.innerHeight - rect.bottom;
+                                        const openUp = rect.bottom + menuH + 12 > window.innerHeight && rect.top > spaceBelow;
+                                        this.top = openUp
+                                            ? Math.max(8, rect.top - menuH - 6)
+                                            : Math.min(Math.max(8, window.innerHeight - menuH - 8), rect.bottom + 6);
+                                        this.left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - menuW - 8));
+                                    }
+                                }"
+                                @siswa-kelompok-dropdown-open.window="if (\$event.detail !== uid) open = false"
+                                @scroll.window.capture="open = false"
+                                @resize.window="open = false"
+                                @keydown.escape.window="open = false"
+                                @click.window="if (open && !\$refs.trigger?.contains(\$event.target) && !\$refs.menu?.contains(\$event.target)) open = false"
+                                @click.prevent.stop
+                                style="position: relative; display: inline-block;"
+                            >
+                                <button
+                                    type="button"
+                                    x-ref="trigger"
+                                    @click.prevent.stop="toggle()"
+                                    style="display: inline-flex; align-items: center; gap: 5px; padding: 0.2rem 0.6rem; font-size: 0.7rem; font-weight: 800; color: #ffffff; background-color: #0f766e; border: none; border-radius: 0.45rem; cursor: pointer; text-align: left; letter-spacing: 0.03em; box-shadow: 0 1px 2px rgba(15, 118, 110, 0.25);"
+                                >
                                     <span>{$count} KELOMPOK</span>
-                                    <svg :class=\"{ 'rotate-180': open }\" style=\"width: 11px; height: 11px; transition: transform 0.15s ease;\" fill=\"none\" viewBox=\"0 0 24 24\" stroke=\"currentColor\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" d=\"M19 9l-7 7-7-7\" /></svg>
+                                    <svg :class="{ 'rotate-180': open }" style="width: 11px; height: 11px; transition: transform 0.15s ease;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" /></svg>
                                 </button>
-                                <div x-show=\"open\" 
-                                     x-cloak 
-                                     @click.outside=\"open = false\" 
-                                     @click.stop
-                                     style=\"position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 170px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.12); max-height: 140px; overflow-y: auto; padding: 4px;\">
-                                    {$itemsHtml}
-                                </div>
+                                <template x-teleport="body">
+                                    <div
+                                        x-ref="menu"
+                                        x-show="open"
+                                        x-cloak
+                                        @click.stop
+                                        :style="{ position: 'fixed', top: top + 'px', left: left + 'px', zIndex: 9999, minWidth: '220px', maxWidth: '280px', maxHeight: '260px', overflowY: 'auto' }"
+                                        style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 0.5rem; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.08); padding: 4px;"
+                                    >
+                                        {$itemsHtml}
+                                    </div>
+                                </template>
                             </div>
-                        ");
+                        HTML);
                     }),
                 TextColumn::make('kelas')
                     ->label('Kelas')
@@ -355,6 +418,7 @@ class SiswaResource extends Resource
                 TextColumn::make('no_telp_ortu')
                     ->label('WhatsApp Ortu')
                     ->icon('heroicon-m-phone')
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false)
                     ->toggleable(),
                 TextColumn::make('biaya_bulanan')
                     ->label('Biaya/Bln')

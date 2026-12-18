@@ -12,6 +12,7 @@ use App\Filament\Resources\PembayaranResource\Pages\ListPembayarans;
 use App\Filament\Resources\PendaftaranResource\Pages\ListPendaftarans;
 use App\Filament\Resources\Ruangans\Pages\ListRuangans;
 use App\Filament\Resources\Siswas\Pages\ListSiswas;
+use App\Filament\Resources\Siswas\SiswaResource;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
@@ -457,5 +458,135 @@ class AuthorizationAndDuplicateTest extends TestCase
         $this->actingAs($this->tentorA);
         $this->get('/behindpelita/users')->assertStatus(403);
         $this->assertFalse($this->tentorA->can('update', $this->tentorB));
+    }
+
+    public function test_tentor_read_only_siswa_and_hides_biaya_and_wa_ortu(): void
+    {
+        $siswa = Siswa::create([
+            'nama_lengkap' => 'Siswa Audit Privasi',
+            'asal_sekolah' => 'SMA Negeri 1',
+            'kelas' => '11 SMA',
+            'kategori_kelas' => 'Reguler',
+            'tipe_belajar' => 'KELOMPOK',
+            'tipe_jatuh_tempo' => 'AWAL BULAN',
+            'status_siswa' => 'AKTIF',
+            'tanggal_daftar' => '2026-10-01',
+            'no_telp_siswa' => '081222333444',
+            'no_telp_ortu' => '081999888777',
+            'biaya_bulanan' => 345678,
+        ]);
+
+        $this->actingAs($this->tentorA);
+
+        $this->assertFalse(SiswaResource::canCreate());
+        $this->assertFalse(SiswaResource::canEdit($siswa));
+        $this->assertFalse(SiswaResource::canDelete($siswa));
+        $this->assertFalse(SiswaResource::canDeleteAny());
+
+        $this->get('/behindpelita/siswas')
+            ->assertOk()
+            ->assertSee('pembayaran-sticky-scroll-shell', false)
+            ->assertSee('Geser Horizontal Tabel')
+            ->assertDontSee('081999888777')
+            ->assertDontSee('345.678')
+            ->assertDontSee('345678');
+
+        Livewire::test(ListSiswas::class)
+            ->searchTable('Siswa Audit Privasi')
+            ->assertSee('Siswa Audit Privasi')
+            ->assertDontSee('081999888777')
+            ->assertDontSee('345.678')
+            ->assertDontSee('345678');
+
+        $this->get("/behindpelita/siswas/{$siswa->id}")
+            ->assertOk()
+            ->assertSee('Siswa Audit Privasi')
+            ->assertDontSee('081999888777')
+            ->assertDontSee('345.678')
+            ->assertDontSee('345678');
+
+        $this->get('/behindpelita/siswas/create')->assertStatus(403);
+        $this->get("/behindpelita/siswas/{$siswa->id}/edit")->assertStatus(403);
+
+        $searchByOrtu = (new ComprehensiveGlobalSearchProvider())->getResults('081999888777');
+        $siswaSearchCats = $searchByOrtu ? $searchByOrtu->getCategories() : collect();
+        $this->assertFalse($siswaSearchCats->has('Data Siswa'));
+
+        $searchByNama = (new ComprehensiveGlobalSearchProvider())->getResults('Siswa Audit Privasi');
+        $matchedSiswa = $searchByNama?->getCategories()->get('Data Siswa') ?? collect();
+        $this->assertNotEmpty($matchedSiswa);
+        foreach ($matchedSiswa as $item) {
+            $this->assertNotSame('081999888777', $item->details['Kontak'] ?? null);
+        }
+
+        $this->actingAs($this->admin);
+
+        Livewire::test(ListSiswas::class)
+            ->searchTable('Siswa Audit Privasi')
+            ->assertSee('Siswa Audit Privasi')
+            ->assertSee('081999888777')
+            ->assertSee('345.678');
+
+        $this->get('/behindpelita/siswas/create')->assertOk();
+        $this->get("/behindpelita/siswas/{$siswa->id}/edit")
+            ->assertOk()
+            ->assertSee('081999888777');
+
+        $this->get('/behindpelita/users')
+            ->assertOk()
+            ->assertSee('pembayaran-sticky-scroll-shell', false);
+    }
+
+    public function test_27_official_tentor_accounts_seeded_idempotently(): void
+    {
+        $expectedAccounts = [
+            ['name' => 'Litasari Aldila Aribowo', 'email' => 'litasarialdila@gmail.com', 'password' => 'pelitalita'],
+            ['name' => 'Dwi Fatul Oktafiani', 'email' => 'dwifatuloktafiani@gmail.com', 'password' => 'pelitadwifa'],
+            ['name' => 'Vicky Zulfikar Adam', 'email' => 'vickyzulfikar550@gmail.com', 'password' => 'pelitavicky'],
+            ['name' => 'Dwinanda Cahyaningtyas', 'email' => 'dwinnandachy@gmail.com', 'password' => 'pelitananda'],
+            ['name' => 'Ika Putri Priyanti', 'email' => 'ikaputripriyanti@gmail.com', 'password' => 'pelitaiput'],
+            ['name' => 'Wiwit Lestari', 'email' => 'wiwitlestari339@gmail.com', 'password' => 'pelitawiwit'],
+            ['name' => 'Ning Imas Ati Zuhrotul Afifah', 'email' => 'work.nimas17@gmail.com', 'password' => 'pelitaimas'],
+            ['name' => 'Nabila Zata Yumni', 'email' => 'nabilazatayumni2708@gmail.com', 'password' => 'pelitanabilazata'],
+            ['name' => 'Laela Kurnia Nafitasari', 'email' => 'laelakurnianafitasari@gmail.com', 'password' => 'pelitalaela'],
+            ['name' => 'Ulil Muwahiddah', 'email' => 'ulilmuwahiddah22@gmail.com', 'password' => 'pelitaulil'],
+            ['name' => 'Ahmad Salim', 'email' => 'amadsalim609@gmail.com', 'password' => 'pelitasalim'],
+            ['name' => 'Ika Hidayati', 'email' => 'ikahdyti@gmail.com', 'password' => 'pelitaika'],
+            ['name' => 'Dika Puspa Ningrum', 'email' => 'dikapuspa15@gmail.com', 'password' => 'pelitadika'],
+            ['name' => 'Alifia Sri Agustin', 'email' => 'alifiasriagustin03@gmail.com', 'password' => 'pelitaalifia'],
+            ['name' => 'Galan Zhakaria Anwar', 'email' => 'galanzhakariaa@gmail.com', 'password' => 'pelitagalan'],
+            ['name' => 'Nabila Hayu Prasetiyani', 'email' => 'hayu.nabila02@gmail.com', 'password' => 'pelitanabilahayu'],
+            ['name' => 'Widiastuti', 'email' => 'widiastutiwidi311@gmail.com', 'password' => 'pelitawidi'],
+            ['name' => 'Maulidia Fara Fiadillah', 'email' => 'farafiadillah@gmail.com', 'password' => 'pelitafara'],
+            ['name' => 'Feli Dwi Andrianti', 'email' => 'duifel806@gmail.com', 'password' => 'pelitafeli'],
+            ['name' => 'Nurdya Aprilia', 'email' => 'nurdyaaprilia@gmail.com', 'password' => 'pelitaapril'],
+            ['name' => 'Ari Agus Andrianti', 'email' => 'aandrianti451@gmail.com', 'password' => 'pelitaari'],
+            ['name' => 'Risyal Arief Arsyawan', 'email' => 'arief.arsyawan@gmail.com', 'password' => 'pelitaarsya'],
+            ['name' => 'Rafi Rahmatulloh', 'email' => 'rafirhmatulloh29@gmail.com', 'password' => 'pelitarafi'],
+            ['name' => 'Aida Rahma Safitri', 'email' => 'rrhmaxxy@gmail.com', 'password' => 'pelitaaida'],
+            ['name' => 'Nadiya Munika Putri', 'email' => 'nadiyaamunikaa022@gmail.com', 'password' => 'pelitanadiya'],
+            ['name' => 'Azza Milati Farda', 'email' => 'azzamilati@gmail.com', 'password' => 'pelitamila'],
+            ['name' => 'Puji Fitri Setyaningsih', 'email' => 'pujifitri440@gmail.com', 'password' => 'pelitaningsih'],
+        ];
+
+        $this->assertCount(27, $expectedAccounts);
+
+        foreach ($expectedAccounts as $account) {
+            $user = User::whereRaw('LOWER(email) = ?', [strtolower($account['email'])])->first();
+            $this->assertNotNull($user, "Akun {$account['email']} belum ter-seed.");
+            $this->assertSame($account['name'], $user->name);
+            $this->assertSame('TENTOR', strtoupper((string) $user->role));
+            $this->assertTrue(Hash::check($account['password'], $user->password), "Password awal {$account['email']} tidak cocok.");
+        }
+
+        $sampleUser = User::whereRaw('LOWER(email) = ?', ['litasarialdila@gmail.com'])->firstOrFail();
+        $sampleUser->update(['password' => Hash::make('password-baru-custom')]);
+
+        $migration = require database_path('migrations/2026_12_18_000002_seed_real_tentor_and_admin_accounts.php');
+        $migration->up();
+
+        $reloaded = User::whereRaw('LOWER(email) = ?', ['litasarialdila@gmail.com'])->get();
+        $this->assertCount(1, $reloaded);
+        $this->assertTrue(Hash::check('password-baru-custom', $reloaded->first()->password));
     }
 }

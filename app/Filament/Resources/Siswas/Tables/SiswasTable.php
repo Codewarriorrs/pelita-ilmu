@@ -38,10 +38,12 @@ class SiswasTable
                 TextColumn::make('nama_ortu')
                     ->searchable(),
                 TextColumn::make('no_telp_ortu')
-                    ->searchable(),
+                    ->searchable()
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
                 TextColumn::make('biaya_bulanan')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -56,11 +58,11 @@ class SiswasTable
             ])
             ->recordActions([
                 ViewAction::make(),
-                EditAction::make(),
+                EditAction::make()->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->visible(fn (): bool => auth()->user()?->isAdmin() ?? false),
                 ]),
             ]);
     }

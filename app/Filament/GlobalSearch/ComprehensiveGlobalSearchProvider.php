@@ -149,12 +149,12 @@ class ComprehensiveGlobalSearchProvider implements GlobalSearchProvider
         }
 
         $siswas = Siswa::query()
-            ->where(function ($q) use ($lowerQuery) {
+            ->where(function ($q) use ($lowerQuery, $isAdmin) {
                 $q->whereRaw('LOWER(nama_lengkap) LIKE ?', ["%{$lowerQuery}%"])
                     ->orWhereRaw('LOWER(asal_sekolah) LIKE ?', ["%{$lowerQuery}%"])
                     ->orWhereRaw('LOWER(kelas) LIKE ?', ["%{$lowerQuery}%"])
                     ->orWhere('no_telp_siswa', 'LIKE', "%{$lowerQuery}%")
-                    ->orWhere('no_telp_ortu', 'LIKE', "%{$lowerQuery}%");
+                    ->when($isAdmin, fn ($sq) => $sq->orWhere('no_telp_ortu', 'LIKE', "%{$lowerQuery}%"));
             })
             ->limit(5)
             ->get();
@@ -170,7 +170,9 @@ class ComprehensiveGlobalSearchProvider implements GlobalSearchProvider
                 details: [
                     'Status' => $s->status_siswa ?? 'AKTIF',
                     'Sekolah' => $s->asal_sekolah ?: '-',
-                    'Kontak' => $s->no_telp_siswa ?: $s->no_telp_ortu ?: '-',
+                    'Kontak' => $isAdmin
+                        ? ($s->no_telp_siswa ?: $s->no_telp_ortu ?: '-')
+                        : ($s->no_telp_siswa ?: '-'),
                 ]
             ));
             $builder->category('Data Siswa', $siswaResults);
