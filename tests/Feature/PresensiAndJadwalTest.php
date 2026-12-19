@@ -293,7 +293,7 @@ class PresensiAndJadwalTest extends TestCase
         $this->assertSame($this->tentorA->id, (int) $jadwalB->created_by);
         $this->assertDatabaseHas('activity_logs', [
             'user_id' => $this->tentorA->id,
-            'action' => 'Buat Sesi Jadwal',
+            'action' => 'Tambah Sesi Jadwal',
             'subject_id' => $jadwalB->id,
         ]);
 
@@ -346,13 +346,22 @@ class PresensiAndJadwalTest extends TestCase
 
         $response = $this->get('/behindpelita/rekap-presensi-matrix/export?bulan=12&tahun=2026');
         $response->assertOk();
-        $this->assertStringStartsWith('text/csv', (string) $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('Content-Type')
+        );
 
-        $csv = $response->streamedContent();
-        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('REKAPITULASI PRESENSI SISWA - PELITA ILMU', $csv);
-        $this->assertStringContainsString('TOTAL HADIR (H)', $csv);
-        $this->assertStringContainsString($this->siswaA->nama_lengkap, $csv);
+        $tmpXlsx = tempnam(sys_get_temp_dir(), 'test_rekap_');
+        file_put_contents($tmpXlsx, $response->streamedContent());
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($tmpXlsx) === true);
+        $sheetXml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        @unlink($tmpXlsx);
+
+        $this->assertStringContainsString('REKAPITULASI PRESENSI SISWA - PELITA ILMU', $sheetXml);
+        $this->assertStringContainsString('TOTAL HADIR (H)', $sheetXml);
+        $this->assertStringContainsString($this->siswaA->nama_lengkap, $sheetXml);
     }
 
     public function test_csv_export_neutralizes_formula_injection_cells(): void
@@ -375,9 +384,18 @@ class PresensiAndJadwalTest extends TestCase
         $response = $this->get('/behindpelita/rekap-presensi-matrix/export?bulan=12&tahun=2026&searchSiswa=CMD');
         $response->assertOk();
 
-        $csv = $response->streamedContent();
-        $this->assertStringContainsString("'=CMD(\"\"calc\"\")", $csv);
-        $this->assertStringContainsString("'+SUM(1,2)", $csv);
+        $tmpXlsx = tempnam(sys_get_temp_dir(), 'test_rekap_');
+        file_put_contents($tmpXlsx, $response->streamedContent());
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($tmpXlsx) === true);
+        $sheetXml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        @unlink($tmpXlsx);
+
+        $this->assertStringNotContainsString('<f>', $sheetXml);
+        $this->assertStringContainsString('t="inlineStr"', $sheetXml);
+        $this->assertStringContainsString('=CMD(&quot;calc&quot;)', $sheetXml);
+        $this->assertStringContainsString('+SUM(1,2)', $sheetXml);
     }
 
     public function test_siswa_pindah_kelompok_preserves_history_without_duplicates_in_matrix(): void

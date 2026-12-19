@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Kelompoks\RelationManagers;
 
+use App\Models\ActivityLog;
 use App\Models\Kelompok;
 use App\Models\Siswa;
 use Filament\Actions\AttachAction;
@@ -94,12 +95,25 @@ class SiswaRelationManager extends RelationManager
 
                         return $query;
                     })
+                    ->after(function (array $data, $livewire): void {
+                        $ids = $data['recordId'] ?? [];
+                        $ids = array_filter(is_array($ids) ? $ids : [$ids]);
+                        $kelompok = $livewire->getOwnerRecord();
+
+                        foreach (Siswa::whereIn('id', $ids)->get(['id', 'nama_lengkap']) as $siswa) {
+                            ActivityLog::record('Tambah Anggota Kelompok', "{$siswa->nama_lengkap} ditambahkan ke {$kelompok->nama_kelompok}", $kelompok);
+                        }
+                    })
                     ->authorize(fn () => auth()->user()?->isAdmin() ?? false)
                     ->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])
             ->actions([
                 DetachAction::make()
                     ->label('Keluarkan dari Kelompok')
+                    ->after(function (Siswa $record, $livewire): void {
+                        $kelompok = $livewire->getOwnerRecord();
+                        ActivityLog::record('Keluarkan Anggota Kelompok', "{$record->nama_lengkap} dikeluarkan dari {$kelompok->nama_kelompok}", $kelompok);
+                    })
                     ->authorize(fn () => auth()->user()?->isAdmin() ?? false)
                     ->visible(fn () => auth()->user()?->isAdmin() ?? false),
             ])

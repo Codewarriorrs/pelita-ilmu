@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
+
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -19,6 +21,10 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  */
 class Siswa extends Model
 {
+    use Auditable;
+
+    protected string $auditName = 'Siswa';
+
     use HasFactory;
 
     protected $table = 'siswa';

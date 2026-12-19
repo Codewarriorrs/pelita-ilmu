@@ -425,118 +425,262 @@ class RekapPresensiMatrix extends Page
         ];
     }
 
+    private const XLSX_HEADER = 1;
+    private const XLSX_TITLE = 2;
+    private const XLSX_SUBTITLE = 3;
+    private const XLSX_TEXT = 4;
+    private const XLSX_CENTER = 5;
+    private const XLSX_TOTAL = 10;
+    private const XLSX_STATUS = ['H' => 6, 'I' => 7, 'S' => 8, 'A' => 9];
+
     public function exportExcel(): StreamedResponse
     {
         $matrix = $this->getMatrixData(paginate: false);
         $bulanNama = Carbon::createFromDate($matrix['tahun'], $matrix['bulan'], 1)->locale('id')->translatedFormat('F Y');
 
-        $filename = 'Rekap_Presensi_' . str_replace(' ', '_', $bulanNama) . '.csv';
+        $filename = 'Rekap_Presensi_'.str_replace(' ', '_', $bulanNama).'.xlsx';
 
         $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Content-Disposition' => "attachment; filename=\"$filename\"",
             'Pragma' => 'no-cache',
             'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
             'Expires' => '0',
             'X-Content-Type-Options' => 'nosniff',
-            'Content-Transfer-Encoding' => 'binary',
         ];
 
         $callback = function () use ($matrix, $bulanNama): void {
-            $sanitizeCsv = static function (mixed $value): mixed {
-                if (! is_string($value)) {
-                    return $value;
-                }
-
-                $trimmed = ltrim($value, " \t\r\n");
-                if ($trimmed !== '' && $trimmed !== '-' && in_array($trimmed[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-                    return "'" . $value;
-                }
-
-                return $value;
-            };
-
-            $output = fopen('php://output', 'w');
-
-            fputs($output, "\xEF\xBB\xBF");
-
-            fputcsv($output, ['REKAPITULASI PRESENSI SISWA - PELITA ILMU']);
-            fputcsv($output, ['PERIODE: ' . strtoupper($bulanNama)]);
-            fputcsv($output, []);
-
-            $headers1 = ['NO', 'NAMA SISWA', 'KELAS'];
+            $header = ['NO', 'NAMA SISWA', 'KELAS'];
             foreach ($matrix['mapelList'] as $mId => $m) {
-                $mapelLabel = strtoupper((string) $sanitizeCsv($m['nama']));
+                $mapelLabel = strtoupper((string) $m['nama']);
                 $sessions = $matrix['sessionsByMapel'][$mId] ?? [];
-                $count = count($sessions);
-                if ($count === 0) {
-                    $headers1[] = $mapelLabel;
-                } else {
-                    foreach ($sessions as $pIdx => $jadwal) {
-                        $tglLabel = Carbon::parse($jadwal->tanggal_sesi)->format('d/m');
-                        $headers1[] = $mapelLabel . ' - P' . ($pIdx + 1) . ' (' . $tglLabel . ')';
-                    }
+                if (count($sessions) === 0) {
+                    $header[] = $mapelLabel;
+                    continue;
+                }
+                foreach ($sessions as $pIdx => $jadwal) {
+                    $tglLabel = Carbon::parse($jadwal->tanggal_sesi)->format('d/m');
+                    $header[] = $mapelLabel.' - P'.($pIdx + 1).' ('.$tglLabel.')';
                 }
             }
-            $headers1[] = 'TOTAL HADIR (H)';
-            $headers1[] = 'TOTAL IZIN (I)';
-            $headers1[] = 'TOTAL SAKIT (S)';
-            $headers1[] = 'TOTAL ALPA (A)';
+            array_push($header, 'TOTAL HADIR (H)', 'TOTAL IZIN (I)', 'TOTAL SAKIT (S)', 'TOTAL ALPA (A)');
 
-            fputcsv($output, $headers1);
-
+            $rows = [];
             $no = 1;
             foreach ($matrix['siswas'] as $s) {
-                $countH = 0;
-                $countI = 0;
-                $countS = 0;
-                $countA = 0;
-
+                $counts = ['H' => 0, 'I' => 0, 'S' => 0, 'A' => 0];
                 $kelasDisplay = $s->kelas ?: ($s->kategori_kelas ?: '-');
 
                 $row = [
-                    $no++,
-                    $sanitizeCsv($s->nama_lengkap),
-                    $sanitizeCsv($kelasDisplay),
+                    [$no++, self::XLSX_CENTER],
+                    [(string) $s->nama_lengkap, self::XLSX_TEXT],
+                    [(string) $kelasDisplay, self::XLSX_CENTER],
                 ];
 
                 foreach ($matrix['mapelList'] as $mId => $m) {
                     $sessions = $matrix['sessionsByMapel'][$mId] ?? [];
                     if (count($sessions) === 0) {
-                        $row[] = '-';
-                    } else {
-                        foreach ($sessions as $jadwal) {
-                            $st = strtolower($matrix['presensis'][$s->id][$jadwal->id] ?? '');
-                            if ($st === 'hadir') {
-                                $row[] = 'H';
-                                $countH++;
-                            } elseif ($st === 'sakit') {
-                                $row[] = 'S';
-                                $countS++;
-                            } elseif ($st === 'izin') {
-                                $row[] = 'I';
-                                $countI++;
-                            } elseif ($st === 'alpa') {
-                                $row[] = 'A';
-                                $countA++;
-                            } else {
-                                $row[] = '-';
-                            }
+                        $row[] = ['-', self::XLSX_CENTER];
+                        continue;
+                    }
+                    foreach ($sessions as $jadwal) {
+                        $st = strtolower((string) ($matrix['presensis'][$s->id][$jadwal->id] ?? ''));
+                        $code = match ($st) {
+                            'hadir' => 'H',
+                            'izin' => 'I',
+                            'sakit' => 'S',
+                            'alpa' => 'A',
+                            default => '-',
+                        };
+                        if ($code !== '-') {
+                            $counts[$code]++;
                         }
+                        $row[] = [$code, self::XLSX_STATUS[$code] ?? self::XLSX_CENTER];
                     }
                 }
 
-                $row[] = $countH;
-                $row[] = $countI;
-                $row[] = $countS;
-                $row[] = $countA;
+                foreach (['H', 'I', 'S', 'A'] as $code) {
+                    $row[] = [$counts[$code], self::XLSX_TOTAL];
+                }
 
-                fputcsv($output, $row);
+                $rows[] = $row;
             }
 
-            fclose($output);
+            $path = $this->writeXlsx('REKAPITULASI PRESENSI SISWA - PELITA ILMU', 'PERIODE: '.strtoupper($bulanNama), $header, $rows);
+            try {
+                readfile($path);
+            } finally {
+                @unlink($path);
+            }
         };
 
         return new StreamedResponse($callback, 200, $headers);
+    }
+
+    private function writeXlsx(string $title, string $subtitle, array $header, array $rows): string
+    {
+        $headerRow = 4;
+        $lastIndex = count($header) - 1;
+        $lastLetter = self::xlsxColumn($lastIndex);
+        $lastRow = $headerRow + count($rows);
+
+        $sheetRows = [
+            self::xlsxRow(1, [[$title, self::XLSX_TITLE]], 28),
+            self::xlsxRow(2, [[$subtitle, self::XLSX_SUBTITLE]], 18),
+            self::xlsxRow($headerRow, array_map(fn (string $text): array => [$text, self::XLSX_HEADER], $header), 42),
+        ];
+        foreach ($rows as $i => $cells) {
+            $sheetRows[] = self::xlsxRow($headerRow + 1 + $i, $cells);
+        }
+
+        $cols = '';
+        foreach (array_keys($header) as $i) {
+            $width = match (true) {
+                $i === 0 => 6,
+                $i === 1 => 32,
+                $i === 2 => 14,
+                $i > $lastIndex - 4 => 14,
+                default => 11,
+            };
+            $cols .= '<col min="'.($i + 1).'" max="'.($i + 1).'" width="'.$width.'" customWidth="1"/>';
+        }
+
+        $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        $rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        $xmlHead = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+
+        $sheet = $xmlHead
+            .'<worksheet xmlns="'.$ns.'" xmlns:r="'.$rel.'">'
+            .'<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="'.$headerRow.'" topLeftCell="A'.($headerRow + 1).'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            .'<sheetFormatPr defaultRowHeight="15"/>'
+            .'<cols>'.$cols.'</cols>'
+            .'<sheetData>'.implode('', $sheetRows).'</sheetData>'
+            .'<autoFilter ref="A'.$headerRow.':'.$lastLetter.$lastRow.'"/>'
+            .'<mergeCells count="2"><mergeCell ref="A1:'.$lastLetter.'1"/><mergeCell ref="A2:'.$lastLetter.'2"/></mergeCells>'
+            .'</worksheet>';
+
+        $workbook = $xmlHead
+            .'<workbook xmlns="'.$ns.'" xmlns:r="'.$rel.'">'
+            .'<bookViews><workbookView/></bookViews>'
+            .'<sheets><sheet name="Rekap Presensi" sheetId="1" r:id="rId1"/></sheets>'
+            .'<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'Rekap Presensi\'!$A$'.$headerRow.':$'.$lastLetter.'$'.$lastRow.'</definedName></definedNames>'
+            .'</workbook>';
+
+        $files = [
+            '[Content_Types].xml' => $xmlHead
+                .'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                .'<Default Extension="xml" ContentType="application/xml"/>'
+                .'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                .'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                .'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+                .'</Types>',
+            '_rels/.rels' => $xmlHead
+                .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                .'<Relationship Id="rId1" Type="'.$rel.'/officeDocument" Target="xl/workbook.xml"/>'
+                .'</Relationships>',
+            'xl/workbook.xml' => $workbook,
+            'xl/_rels/workbook.xml.rels' => $xmlHead
+                .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                .'<Relationship Id="rId1" Type="'.$rel.'/worksheet" Target="worksheets/sheet1.xml"/>'
+                .'<Relationship Id="rId2" Type="'.$rel.'/styles" Target="styles.xml"/>'
+                .'</Relationships>',
+            'xl/styles.xml' => self::xlsxStyles(),
+            'xl/worksheets/sheet1.xml' => $sheet,
+        ];
+
+        $path = tempnam(sys_get_temp_dir(), 'rekap_xlsx_');
+        $zip = new \ZipArchive();
+        if ($zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Gagal membuat berkas Excel.');
+        }
+        foreach ($files as $name => $content) {
+            $zip->addFromString($name, $content);
+        }
+        $zip->close();
+
+        return $path;
+    }
+
+    private static function xlsxRow(int $rowNumber, array $cells, ?float $height = null): string
+    {
+        $attr = $height !== null ? ' ht="'.$height.'" customHeight="1"' : '';
+        $xml = '<row r="'.$rowNumber.'"'.$attr.'>';
+
+        foreach ($cells as $index => [$value, $style]) {
+            $ref = self::xlsxColumn($index).$rowNumber;
+            if (is_int($value)) {
+                $xml .= '<c r="'.$ref.'" s="'.$style.'"><v>'.$value.'</v></c>';
+            } else {
+                $sanitized = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $value);
+                $text = htmlspecialchars($sanitized, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                $xml .= '<c r="'.$ref.'" s="'.$style.'" t="inlineStr"><is><t xml:space="preserve">'.$text.'</t></is></c>';
+            }
+        }
+
+        return $xml.'</row>';
+    }
+
+    private static function xlsxColumn(int $index): string
+    {
+        $letters = '';
+        for ($n = $index + 1; $n > 0; $n = intdiv($n - 1, 26)) {
+            $letters = chr(65 + (($n - 1) % 26)).$letters;
+        }
+
+        return $letters;
+    }
+
+    private static function xlsxStyles(): string
+    {
+        $border = '<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right>'
+            .'<top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>';
+
+        $fill = static fn (string $rgb): string => '<fill><patternFill patternType="solid"><fgColor rgb="FF'.$rgb.'"/><bgColor indexed="64"/></patternFill></fill>';
+
+        $xf = static fn (int $font, int $fillId, int $borderId, string $align = ''): string => '<xf numFmtId="0" fontId="'.$font.'" fillId="'.$fillId.'" borderId="'.$borderId.'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">'
+            .($align !== '' ? '<alignment '.$align.'/>' : '').'</xf>';
+
+        $center = 'horizontal="center" vertical="center" wrapText="1"';
+        $left = 'horizontal="left" vertical="center" wrapText="1"';
+
+        $xfs = [
+            '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+            $xf(1, 2, 1, $center),
+            $xf(2, 0, 0, 'horizontal="left" vertical="center"'),
+            $xf(4, 0, 0, 'horizontal="left" vertical="center"'),
+            $xf(0, 0, 1, $left),
+            $xf(0, 0, 1, $center),
+            $xf(3, 3, 1, $center),
+            $xf(3, 4, 1, $center),
+            $xf(3, 5, 1, $center),
+            $xf(3, 6, 1, $center),
+            $xf(3, 7, 1, $center),
+        ];
+
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            .'<fonts count="5">'
+            .'<font><sz val="11"/><color rgb="FF1F2937"/><name val="Calibri"/></font>'
+            .'<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+            .'<font><b/><sz val="14"/><color rgb="FF193836"/><name val="Calibri"/></font>'
+            .'<font><b/><sz val="11"/><color rgb="FF1F2937"/><name val="Calibri"/></font>'
+            .'<font><i/><sz val="10"/><color rgb="FF64748B"/><name val="Calibri"/></font>'
+            .'</fonts>'
+            .'<fills count="8">'
+            .'<fill><patternFill patternType="none"/></fill>'
+            .'<fill><patternFill patternType="gray125"/></fill>'
+            .$fill('009688')
+            .$fill('DCFCE7')
+            .$fill('DBEAFE')
+            .$fill('FEF3C7')
+            .$fill('FEE2E2')
+            .$fill('E6F4F3')
+            .'</fills>'
+            .'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'.$border.'</borders>'
+            .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            .'<cellXfs count="'.count($xfs).'">'.implode('', $xfs).'</cellXfs>'
+            .'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            .'</styleSheet>';
     }
 }

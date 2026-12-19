@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\PendaftaranResource\Pages;
+use App\Models\ActivityLog;
 use App\Models\Pendaftaran;
 use App\Models\Siswa;
 use BackedEnum;
@@ -296,7 +297,8 @@ class PendaftaranResource extends Resource
                     ->label('Tinjau & Verifikasi')
                     ->icon('heroicon-o-check-badge')
                     ->color('primary')
-                    ->visible(fn (Pendaftaran $record): bool => $record->status_tindak_lanjut !== 'DITERIMA')
+                    ->disabled(fn (Pendaftaran $record): bool => $record->status_tindak_lanjut === 'DITERIMA')
+                    ->tooltip(fn (Pendaftaran $record): ?string => $record->status_tindak_lanjut === 'DITERIMA' ? 'Sudah diverifikasi' : null)
                     ->modalHeading(fn (Pendaftaran $record): string => "Tinjau & Verifikasi Pendaftaran: {$record->nama_lengkap}")
                     ->modalDescription('Periksa kelengkapan data calon siswa, tentukan biaya bulanan, dan tempatkan ke kelompok belajar yang tersedia sebelum menerima siswa.')
                     ->modalSubmitActionLabel('Terima & Daftarkan Siswa')
@@ -569,6 +571,7 @@ class PendaftaranResource extends Resource
 
                             if (! empty($selectedKelompokIds)) {
                                 $siswa->kelompok()->syncWithoutDetaching($selectedKelompokIds);
+                                ActivityLog::record('Tambah Anggota Kelompok', "{$siswa->nama_lengkap} didaftarkan ke kelompok ID ".implode(', ', $selectedKelompokIds), $siswa);
                             }
 
                             $freshRecord->update([

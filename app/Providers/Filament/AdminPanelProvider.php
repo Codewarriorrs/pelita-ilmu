@@ -485,7 +485,7 @@ class AdminPanelProvider extends PanelProvider
                         }
 
                         /* ===== MOBILE ACCORDION FAQ CARDS FOR TABLES ===== */
-                        @media (max-width: 768px) {
+                        @media (max-width: 1023px) {
                             .fi-ta-header-ctn {
                                 padding: 0.75rem !important;
                                 display: flex !important;
@@ -507,11 +507,11 @@ class AdminPanelProvider extends PanelProvider
                             .fi-ta-header-toolbar { margin-left: 0 !important; width: 100% !important; justify-content: space-between !important; }
                             
                             /* Khusus tabel siswa yang dijadikan accordion */
-                            .page-siswa .fi-ta-table { display: block !important; width: 100% !important; }
-                            .page-siswa .fi-ta-table > thead { display: none !important; }
-                            .page-siswa .fi-ta-table > tbody { display: flex !important; flex-direction: column !important; gap: 0.5rem !important; padding: 0.4rem 0.2rem !important; }
+                            .pelita-accordion .fi-ta-table { display: block !important; width: 100% !important; }
+                            .pelita-accordion .fi-ta-table > thead { display: none !important; }
+                            .pelita-accordion .fi-ta-table > tbody { display: flex !important; flex-direction: column !important; gap: 0.5rem !important; padding: 0.4rem 0.2rem !important; }
                             
-                            .page-siswa .fi-ta-table > tbody > tr {
+                            .pelita-accordion .fi-ta-table > tbody > tr {
                                 position: relative !important;
                                 cursor: pointer !important;
                                 display: flex !important;
@@ -525,7 +525,7 @@ class AdminPanelProvider extends PanelProvider
                             }
                             
                             /* Chevron Indicator */
-                            .page-siswa .fi-ta-table > tbody > tr::after {
+                            .pelita-accordion .fi-ta-table > tbody > tr::after {
                                 content: "\\25BC";
                                 position: absolute;
                                 right: 0.85rem;
@@ -535,13 +535,13 @@ class AdminPanelProvider extends PanelProvider
                                 color: #0f766e;
                                 transition: transform 0.2s ease;
                             }
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded::after {
+                            .pelita-accordion .fi-ta-table > tbody > tr.is-expanded::after {
                                 transform: rotate(180deg);
                             }
 
                             /* Baris awal: Hanya Nama Lengkap siswa yang muncul (handle tabel dengan/tanpa kolom checkbox) */
-                            .page-siswa .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell) > td:nth-child(2),
-                            .page-siswa .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)) > td:first-child {
+                            .pelita-accordion .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell) > td:nth-child(2),
+                            .pelita-accordion .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)) > td:first-child {
                                 display: block !important;
                                 padding: 0.1rem 1.5rem 0.1rem 0 !important;
                                 border-bottom: none !important;
@@ -550,25 +550,25 @@ class AdminPanelProvider extends PanelProvider
                                 color: #193836 !important;
                                 width: 100% !important;
                             }
-                            .page-siswa .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell) > td:nth-child(2) *,
-                            .page-siswa .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)) > td:first-child * {
+                            .pelita-accordion .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell) > td:nth-child(2) *,
+                            .pelita-accordion .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)) > td:first-child * {
                                 color: #193836 !important;
                             }
 
                             /* Detail lain (termasuk checkbox seleksi) sembunyi sampai kartu di-klik */
-                            .page-siswa .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell):not(.is-expanded) > td:not(:nth-child(2)),
-                            .page-siswa .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)):not(.is-expanded) > td:not(:first-child) {
+                            .pelita-accordion .fi-ta-table > tbody > tr:has(> td.fi-ta-selection-cell):not(.is-expanded) > td:not(:nth-child(2)),
+                            .pelita-accordion .fi-ta-table > tbody > tr:not(:has(> td.fi-ta-selection-cell)):not(.is-expanded) > td:not(:first-child) {
                                 display: none !important;
                             }
 
                             /* Ketika di-klik / expanded: Buka detail ke bawah */
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded:has(> td.fi-ta-selection-cell) > td:nth-child(2),
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded:not(:has(> td.fi-ta-selection-cell)) > td:first-child {
+                            .pelita-accordion .fi-ta-table > tbody > tr.is-expanded:has(> td.fi-ta-selection-cell) > td:nth-child(2),
+                            .pelita-accordion .fi-ta-table > tbody > tr.is-expanded:not(:has(> td.fi-ta-selection-cell)) > td:first-child {
                                 border-bottom: 1.5px solid #e2e8f0 !important;
                                 padding-bottom: 0.45rem !important;
                                 margin-bottom: 0.4rem !important;
                             }
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td:not(.fi-ta-selection-cell) {
+                            .pelita-accordion .fi-ta-table > tbody > tr.is-expanded > td:not(.fi-ta-selection-cell) {
                                 display: block !important;
                                 padding: 0.35rem 0 !important;
                                 border-bottom: 1px dashed #e2e8f0 !important;
@@ -576,13 +576,13 @@ class AdminPanelProvider extends PanelProvider
                                 color: #0f172a !important;
                                 width: 100% !important;
                             }
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td:not(.fi-ta-selection-cell) :not(.fi-badge):not(.fi-badge *):not(svg):not(svg *) {
+                            .pelita-accordion .fi-ta-table > tbody > tr.is-expanded > td:not(.fi-ta-selection-cell) :not(.fi-badge):not(.fi-badge *):not(svg):not(svg *) {
                                 color: #0f172a !important;
                             }
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td.fi-ta-selection-cell {
+                            .pelita-accordion .fi-ta-table > tbody > tr.is-expanded > td.fi-ta-selection-cell {
                                 display: none !important;
                             }
-                            .page-siswa .fi-ta-table > tbody > tr.is-expanded > td:last-child {
+                            .pelita-accordion .fi-ta-table > tbody > tr.is-expanded > td:last-child {
                                 border-bottom: none !important;
                                 padding-top: 0.55rem !important;
                                 display: flex !important;
@@ -755,21 +755,34 @@ class AdminPanelProvider extends PanelProvider
                         function syncPelitaPageClasses() {
                             document.documentElement.classList.remove("dark");
                             try { localStorage.setItem("theme", "light"); } catch (e) {}
-                            document.body.classList.toggle("page-siswa", window.location.pathname.includes("/siswas"));
                             if (window.innerWidth < 1024 && window.Alpine && window.Alpine.store("sidebar")) {
                                 window.Alpine.store("sidebar").close();
                             }
                         }
-                        document.addEventListener("DOMContentLoaded", syncPelitaPageClasses);
-                        document.addEventListener("livewire:navigated", syncPelitaPageClasses);
+                        function pelitaMarkOverflowTables() {
+                            document.querySelectorAll(".fi-ta").forEach(function(root) {
+                                const table = root.querySelector(".fi-ta-table");
+                                if (!table || !table.parentElement) return;
+                                root.classList.remove("pelita-accordion");
+                                if (window.innerWidth > 1023) return;
+                                if (table.scrollWidth > table.parentElement.clientWidth + 2) {
+                                    root.classList.add("pelita-accordion");
+                                }
+                            });
+                        }
+                        let pelitaResizeTimer = null;
+                        document.addEventListener("DOMContentLoaded", function() { syncPelitaPageClasses(); pelitaMarkOverflowTables(); });
+                        document.addEventListener("livewire:navigated", function() { syncPelitaPageClasses(); pelitaMarkOverflowTables(); });
                         window.addEventListener("resize", function() {
+                            clearTimeout(pelitaResizeTimer);
+                            pelitaResizeTimer = setTimeout(pelitaMarkOverflowTables, 150);
                             if (window.innerWidth < 1024 && window.Alpine && window.Alpine.store("sidebar")) {
                                 window.Alpine.store("sidebar").close();
                             }
                         });
                         document.addEventListener("click", function(e) {
-                            if (window.innerWidth > 768) return;
-                            const row = e.target.closest(".page-siswa .fi-ta-table > tbody > tr");
+                            if (window.innerWidth > 1023) return;
+                            const row = e.target.closest(".pelita-accordion .fi-ta-table > tbody > tr");
                             if (!row) return;
                             if (e.target.closest("button, a, input, select, textarea, .fi-icon-btn, .fi-btn, .choices")) {
                                 return;
@@ -908,6 +921,7 @@ class AdminPanelProvider extends PanelProvider
                             if (window.Livewire && typeof window.Livewire.hook === "function") {
                                 window.Livewire.hook("morph.updated", () => {
                                     requestAnimationFrame(pelitaEnhanceNativeSelects);
+                                    requestAnimationFrame(pelitaMarkOverflowTables);
                                 });
                             }
                         });

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -19,6 +21,10 @@ use Illuminate\Support\Carbon;
  */
 class Pendaftaran extends Model
 {
+    use Auditable;
+
+    protected string $auditName = 'Pendaftaran';
+
     use HasFactory;
 
     protected $table = 'pendaftaran';

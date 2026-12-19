@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
+
 use App\Models\DetailPresensi;
 use App\Models\Kelompok;
 use Illuminate\Database\Eloquent\Collection;
@@ -20,6 +22,10 @@ use Illuminate\Support\Carbon;
  */
 class JadwalKelompok extends Model
 {
+    use Auditable;
+
+    protected string $auditName = 'Sesi Jadwal';
+
     use HasFactory;
 
     protected $table = 'jadwal_kelompok';
@@ -56,24 +62,6 @@ class JadwalKelompok extends Model
             if (auth()->check()) {
                 $jadwal->updated_by = auth()->id();
             }
-        });
-
-        static::created(function (JadwalKelompok $jadwal) {
-            $kelompokNama = $jadwal->kelompok?->nama_kelompok ?? "Kelompok #{$jadwal->kelompok_id}";
-            $tgl = $jadwal->tanggal_sesi?->format('d/m/Y') ?? '-';
-            ActivityLog::record('Buat Sesi Jadwal', "Membuat sesi {$kelompokNama} tanggal {$tgl}", $jadwal);
-        });
-
-        static::updated(function (JadwalKelompok $jadwal) {
-            $kelompokNama = $jadwal->kelompok?->nama_kelompok ?? "Kelompok #{$jadwal->kelompok_id}";
-            $tgl = $jadwal->tanggal_sesi?->format('d/m/Y') ?? '-';
-            ActivityLog::record('Ubah Sesi Jadwal', "Memperbarui sesi {$kelompokNama} tanggal {$tgl}", $jadwal);
-        });
-
-        static::deleted(function (JadwalKelompok $jadwal) {
-            $kelompokNama = $jadwal->kelompok?->nama_kelompok ?? "Kelompok #{$jadwal->kelompok_id}";
-            $tgl = $jadwal->tanggal_sesi?->format('d/m/Y') ?? '-';
-            ActivityLog::record('Hapus Sesi Jadwal', "Menghapus sesi {$kelompokNama} tanggal {$tgl}");
         });
     }
 
