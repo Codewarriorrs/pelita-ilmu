@@ -378,23 +378,22 @@ class PendaftaranResource extends Resource
                                     });
                                 }
 
+                                $studentJenjang = \App\Models\Kelompok::resolveClassScope($record->kelas, $record->kategori_kelas)['jenjang'];
                                 $options = $query
                                     ->with(['mapel'])
                                     ->withCount('siswa')
                                     ->get()
-                                    ->filter(fn ($k) => $k->siswa_count < 9
-                                        && (\App\Models\Kelompok::resolveClassScope($record->kelas, $record->kategori_kelas)['jenjang'] === null
-                                            || $k->matchesStudentClass($record->kelas, $record->kategori_kelas)))
+                                    ->filter(fn ($k) => $studentJenjang === null
+                                        || $k->matchesStudentClass($record->kelas, $record->kategori_kelas))
                                     ->mapWithKeys(function ($k) {
-                                        $sisa = 9 - $k->siswa_count;
                                         $mapelTitle = $k->mapel?->nama_mapel ?? '-';
                                         $jadwal = $k->jadwal_hari ? " ({$k->jadwal_hari})" : '';
-                                        return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa})"];
+
+                                        return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count} Siswa"];
                                     })
                                     ->all();
 
-                                // 2. Tidak memakai fallback yang menampilkan SEMUA kelompok acak jika mapel belum ada
-                                $hasOptions = !empty($options);
+                                $hasOptions = ! empty($options);
 
                                 $kelompokFields[] = Select::make("kelompok_mapel_{$idx}")
                                     ->label("Kelompok Belajar: {$mapelName}")
@@ -402,40 +401,46 @@ class PendaftaranResource extends Resource
                                     ->placeholder($hasOptions ? "-- Pilih Kelompok untuk {$mapelName} --" : "Belum ada kelompok tersedia untuk mapel {$mapelName}")
                                     ->required($hasOptions)
                                     ->helperText($hasOptions
-                                        ? "Hanya menampilkan kelompok belajar {$mapelName} kelas {$record->kelas} dengan kuota tersedia (< 9 siswa)."
+                                        ? "Menampilkan seluruh kelompok belajar {$mapelName} kelas {$record->kelas} beserta jumlah siswa saat ini."
                                         : "Peringatan: Belum ada kelompok belajar untuk mata pelajaran {$mapelName} di kelas ini. Anda dapat membuat kelompok belajar baru di menu Kelompok Belajar.");
                             }
                         } else {
-                            // Untuk TK & SD (semua mapel) atau program paket tanpa per-mapel
+                            $studentScope = \App\Models\Kelompok::resolveClassScope($record->kelas, $record->kategori_kelas);
+                            $matchingIds = \App\Models\Kelompok::matchingIdsForClass($record->kelas, $record->kategori_kelas);
+
+                            if (empty($matchingIds) && $isTkOrSd && in_array($studentScope['jenjang'], ['TK', 'SD'], true)) {
+                                $matchingIds = \App\Models\Kelompok::matchingIdsForJenjang($studentScope['jenjang']);
+                            }
+
                             $genQuery = \App\Models\Kelompok::query();
-                            if ($targetKelas) {
-                                $genQuery->where(function ($sub) use ($targetKelas) {
-                                    $sub->where('tingkat_kelas', $targetKelas)
-                                        ->orWhere('nama_kelompok', '~*', "\\m{$targetKelas}\\M")
-                                        ->orWhereHas('mapel', fn ($mq) => $mq->where('nama_mapel', '~*', "\\m{$targetKelas}\\M"));
-                                });
+                            if (! empty($matchingIds)) {
+                                $genQuery->whereIn('kelompok.id', $matchingIds);
+                            } elseif ($studentScope['jenjang'] !== null) {
+                                $genQuery->whereRaw('1 = 0');
                             }
 
                             $options = $genQuery->with(['mapel'])
                                 ->withCount('siswa')
+                                ->orderBy('nama_kelompok')
                                 ->get()
-                                ->filter(fn ($k) => $k->siswa_count < 9
-                                    && (\App\Models\Kelompok::resolveClassScope($record->kelas, $record->kategori_kelas)['jenjang'] === null
-                                        || $k->matchesStudentClass($record->kelas, $record->kategori_kelas)))
                                 ->mapWithKeys(function ($k) {
-                                    $sisa = 9 - $k->siswa_count;
                                     $mapelTitle = $k->mapel?->nama_mapel ?? 'Semua Mapel';
                                     $jadwal = $k->jadwal_hari ? " ({$k->jadwal_hari})" : '';
-                                    return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count}/9 Siswa (Sisa {$sisa})"];
+
+                                    return [$k->id => "{$k->nama_kelompok} [{$mapelTitle}]{$jadwal} — {$k->siswa_count} Siswa"];
                                 })
                                 ->all();
+
+                            $hasOptions = ! empty($options);
 
                             $kelompokFields[] = Select::make('kelompok_ids')
                                 ->label($isTkOrSd ? 'Pilih Kelompok Belajar (TK / SD - Semua Mapel)' : 'Pilih Kelompok Belajar')
                                 ->multiple()
                                 ->options($options)
-                                ->placeholder('-- Pilih Kelompok Belajar Tersedia (< 9 Siswa) --')
-                                ->helperText('Untuk jenjang TK & SD, seluruh mapel dibimbing dalam kelompok belajar umum / tematik.');
+                                ->placeholder($hasOptions ? '-- Pilih Kelompok Belajar --' : 'Belum ada kelompok belajar untuk jenjang ini')
+                                ->helperText($hasOptions
+                                    ? 'Untuk jenjang TK & SD, seluruh mapel dibimbing dalam kelompok belajar umum / tematik.'
+                                    : 'Belum ada kelompok belajar untuk jenjang ini. Silakan buat kelompok baru di menu Kelompok Belajar.');
                         }
 
                         $mapelDisplay = !empty($mapels) ? implode(', ', $mapels) : ($record->program_belajar ?: 'Semua Mapel Pokok');
