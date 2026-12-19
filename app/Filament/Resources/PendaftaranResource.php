@@ -243,10 +243,10 @@ class PendaftaranResource extends Resource
                     ->formatStateUsing(function (Pendaftaran $record): string {
                         $status = $record->status_tindak_lanjut ?: 'BARU';
                         $badgeStyle = match ($status) {
-                            'DITERIMA' => 'display: inline-block; padding: 3px 10px; font-size: 11px; font-weight: 800; color: #ffffff; background-color: #16a34a; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;',
-                            'DIHUBUNGI' => 'display: inline-block; padding: 3px 10px; font-size: 11px; font-weight: 800; color: #ffffff; background-color: #2563eb; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;',
-                            'BARU' => 'display: inline-block; padding: 3px 10px; font-size: 11px; font-weight: 800; color: #78350f; background-color: #eab308; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;',
-                            default => 'display: inline-block; padding: 3px 10px; font-size: 11px; font-weight: 800; color: #ffffff; background-color: #4b5563; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;',
+                            'DITERIMA' => 'display: inline-block; white-space: nowrap; padding: 3px 10px; font-size: 11px; font-weight: 800; color: #ffffff; background-color: #16a34a; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;',
+                            'DIHUBUNGI' => 'display: inline-block; white-space: nowrap; padding: 3px 10px; font-size: 11px; font-weight: 800; color: #ffffff; background-color: #2563eb; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;',
+                            'BARU' => 'display: inline-block; white-space: nowrap; padding: 3px 10px; font-size: 11px; font-weight: 800; color: #78350f; background-color: #eab308; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;',
+                            default => 'display: inline-block; white-space: nowrap; padding: 3px 10px; font-size: 11px; font-weight: 800; color: #ffffff; background-color: #4b5563; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;',
                         };
                         $label = match ($status) {
                             'DITERIMA' => 'DITERIMA',
@@ -255,13 +255,11 @@ class PendaftaranResource extends Resource
                             default => $status,
                         };
 
-                        $html = '<div class="space-y-1">';
+                        $html = '<div class="space-y-1 whitespace-nowrap">';
                         $html .= '<div><span style="' . $badgeStyle . '">' . e($label) . '</span></div>';
 
                         $tgl = $record->tanggal_masuk ? $record->tanggal_masuk->format('d M Y, H:i') : '-';
-                        $html .= '<ul class="space-y-0.5 text-xs text-gray-600 list-disc list-inside">';
-                        $html .= '<li>' . e($tgl) . '</li>';
-                        $html .= '</ul>';
+                        $html .= '<div class="text-xs text-gray-600 whitespace-nowrap">' . e($tgl) . '</div>';
 
                         $html .= '</div>';
                         return $html;

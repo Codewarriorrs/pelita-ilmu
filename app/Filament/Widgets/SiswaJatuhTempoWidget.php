@@ -86,10 +86,10 @@ class SiswaJatuhTempoWidget extends BaseWidget
                     ->color('info'),
 
                 TextColumn::make('tipe_jatuh_tempo')
-                    ->label('Batas Jatuh Tempo')
+                    ->label('Jatuh Tempo')
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'AWAL BULAN' => 'Jatuh Tempo Awal Bulan',
-                        'AKHIR BULAN' => 'Jatuh Tempo Akhir Bulan',
+                        'AWAL BULAN' => 'Awal Bulan',
+                        'AKHIR BULAN' => 'Akhir Bulan',
                         default => $state,
                     })
                     ->badge()
@@ -102,7 +102,7 @@ class SiswaJatuhTempoWidget extends BaseWidget
 
                 TextColumn::make('nama_ortu')
                     ->label('Nama Orang Tua')
-                    ->description(fn (Siswa $record): string => $record->no_telp_ortu),
+                    ->description(fn (Siswa $record): ?string => $record->no_telp_ortu ?: null),
             ])
             ->actions([
                 Action::make('hubungi_wa')
@@ -110,9 +110,9 @@ class SiswaJatuhTempoWidget extends BaseWidget
                     ->icon('heroicon-m-chat-bubble-left-right')
                     ->color('success')
                     ->url(function (Siswa $record): string {
-                        $phone = preg_replace('/^0/', '62', preg_replace('/[^\d]/', '', $record->no_telp_ortu));
-                        $nama = urlencode($record->nama_lengkap);
+                        $phone = preg_replace('/^0/', '62', preg_replace('/[^\d]/', '', (string) $record->no_telp_ortu));
                         $pesan = urlencode("Halo Bapak/Ibu {$record->nama_ortu}, kami dari Bimbel Pelita Ilmu ingin mengonfirmasi terkait administrasi SPP ananda {$record->nama_lengkap} untuk periode bulan ini. Terima kasih.");
+
                         return "https://wa.me/{$phone}?text={$pesan}";
                     })
                     ->openUrlInNewTab(),

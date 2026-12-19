@@ -475,13 +475,27 @@ class AdminPanelProvider extends PanelProvider
                             border: 1.5px solid rgba(25,56,54,0.08) !important;
                             box-shadow: 0 2px 12px -2px rgba(0,0,0,0.07) !important;
                         }
-                        .fi-ta-table th,
-                        .fi-ta-table td {
-                            white-space: normal !important;
-                            word-break: break-word;
+                        .fi-ta-table th:not(.fi-ta-actions-header-cell):not(.fi-ta-selection-cell),
+                        .fi-ta-table td:not(:has(> .fi-ta-actions)):not(.fi-ta-selection-cell) {
+                            overflow-wrap: break-word;
                         }
-                        .fi-ta-cell > div {
-                            min-width: 0;
+                        .fi-ta-table td:has(> .fi-ta-actions),
+                        .fi-ta-table th.fi-ta-actions-header-cell,
+                        .fi-ta-table td.fi-ta-selection-cell,
+                        .fi-ta-table th.fi-ta-selection-cell {
+                            white-space: nowrap !important;
+                            width: 1% !important;
+                        }
+                        .fi-ta-table td:has(> .fi-ta-actions) {
+                            padding-left: 1rem !important;
+                        }
+                        .fi-ta-table td:has(> .fi-ta-actions) > .fi-ta-actions {
+                            width: max-content !important;
+                            min-width: max-content !important;
+                            max-width: none !important;
+                            flex-wrap: nowrap !important;
+                            justify-content: flex-end !important;
+                            margin-left: auto !important;
                         }
 
                         /* ===== MOBILE ACCORDION FAQ CARDS FOR TABLES ===== */
@@ -588,7 +602,13 @@ class AdminPanelProvider extends PanelProvider
                                 display: flex !important;
                                 align-items: center !important;
                                 justify-content: flex-end !important;
+                                flex-wrap: wrap !important;
+                                width: 100% !important;
                                 gap: 0.5rem !important;
+                            }
+                            .pelita-accordion .fi-ta-table > tbody > tr.is-expanded > td:has(> .fi-ta-actions) > .fi-ta-actions {
+                                width: 100% !important;
+                                flex-wrap: wrap !important;
                             }
                         }
 
